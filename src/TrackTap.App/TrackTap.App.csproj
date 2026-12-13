@@ -6,11 +6,16 @@
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <RootNamespace>TrackTap.App</RootNamespace>
     <AssemblyName>TrackTap</AssemblyName>
-    <Version>0.6.1</Version>
+    <Version>0.6.2</Version>
     <UseWPF>true</UseWPF>
     <!-- Only for the tray icon (NotifyIcon); every window is WPF. -->
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!--
+      The exe's icon, which Explorer and the Start menu show: tools/MakeIcon.cs draws it from AppIcons.Emblem. The
+      condition only lets that tool, which builds this project, run before the file exists.
+    -->
+    <ApplicationIcon Condition="Exists('TrackTap.ico')">TrackTap.ico</ApplicationIcon>
     <!-- LibraryImport's generated stubs (AppIcons.DestroyIcon). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

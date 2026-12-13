@@ -49,6 +49,7 @@ These define the project's scope.
 - `tests/TrackTap.Tests`: xUnit tests for everything that doesn't need a sound card.
 - `tools/TrackTap.Cli`: console host for the engine.
 - `tools/TestAlbum`: the synthetic test-album generator.
+- `tools/MakeIcon.cs`: writes `src/TrackTap.App/TrackTap.ico`, the exe's icon, from `AppIcons.Emblem`.
 - `docs/architecture.md`: the design.
 - `LICENSE` (MIT) and `THIRD-PARTY-NOTICES.md`. The build copies both, and `README.md`, next to `TrackTap.exe`.
 
@@ -84,6 +85,7 @@ Run from the repo root. Generated audio and logs go to `artifacts/`, which Git i
   - Check a session: `inspect --session <dir>`; compare one with the test album: `verify --session <dir> --manifest ... --tracks ...`.
   - See what the locator sees for one executable: `locate --process <file name> [--repeat N]`.
   - The app's self-check: `check [--data-dir dir]`.
+- The exe's icon: after changing `AppIcons.Emblem`, run `dotnet run tools/MakeIcon.cs` and commit `TrackTap.ico`.
 - Test album: `dotnet run --project tools/TestAlbum -- --tracks 1-7` writes WAV masters, tagged ALAC `.m4a` files and `manifest.json` to `artifacts/test-album`. FFmpeg must be on PATH.
 
 ## Working notes

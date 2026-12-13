@@ -12,7 +12,10 @@ public enum IconState
     Busy,
 }
 
-/// <summary>The app's icons, drawn at startup so there are no image files: a "record" dot, coloured by state.</summary>
+/// <summary>
+/// The app's icons: a "record" dot on a dark disc, coloured by state. They are drawn at startup. The exe's own icon,
+/// TrackTap.ico, is <see cref="Emblem"/> in red at Windows' icon sizes, written by tools/MakeIcon.cs.
+/// </summary>
 public static partial class AppIcons
 {
     private static readonly Dictionary<IconState, Drawing.Icon> TrayIcons = [];
@@ -35,16 +38,27 @@ public static partial class AppIcons
         }
     }
 
-    /// <summary>The window's icon: the same dot, as a vector image.</summary>
+    /// <summary>The window's icon: the emblem, as a vector image.</summary>
     public static ImageSource Window(IconState state = IconState.Recording)
     {
-        var color = ColorOf(state);
-        var group = new DrawingGroup();
-        group.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromRgb(0x2B, 0x2B, 0x2B)), null, new EllipseGeometry(new System.Windows.Point(16, 16), 15, 15)));
-        group.Children.Add(new GeometryDrawing(new SolidColorBrush(color), null, new EllipseGeometry(new System.Windows.Point(16, 16), 9.5, 9.5)));
-        var image = new DrawingImage(group);
+        var image = new DrawingImage(Emblem(ColorOf(state)));
         image.Freeze();
         return image;
+    }
+
+    /// <summary>
+    /// The picture on a 32 × 32 square: a dark disc with a light rim, so it shows on dark backgrounds too, and a dot
+    /// in the state's colour. The tray icon draws the same shapes with GDI.
+    /// </summary>
+    public static DrawingGroup Emblem(Color color)
+    {
+        var center = new System.Windows.Point(16, 16);
+        var rim = new Pen(new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)), 1.5);
+        var group = new DrawingGroup();
+        group.Children.Add(new GeometryDrawing(new SolidColorBrush(Color.FromRgb(0x2B, 0x2B, 0x2B)), rim, new EllipseGeometry(center, 15, 15)));
+        group.Children.Add(new GeometryDrawing(new SolidColorBrush(color), null, new EllipseGeometry(center, 9.5, 9.5)));
+        group.Freeze();
+        return group;
     }
 
     private static Drawing.Icon Draw(Color color)

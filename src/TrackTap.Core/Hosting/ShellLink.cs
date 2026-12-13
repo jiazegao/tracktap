@@ -5,7 +5,7 @@ using System.Text;
 namespace TrackTap.Core.Hosting;
 
 /// <summary>Windows shortcuts (.lnk files), through the shell's IShellLinkW.</summary>
-public static class ShellLink
+public static partial class ShellLink
 {
     /// <summary>Creates or replaces a shortcut.</summary>
     public static void Create(string linkPath, string target, string arguments, string workingDirectory, string description, string iconPath)
@@ -50,6 +50,18 @@ public static class ShellLink
             Marshal.ReleaseComObject(link);
         }
     }
+
+    /// <summary>
+    /// Tells the shell that a file has changed, so Explorer and the Start menu show its icon as it is now rather than
+    /// one they cached: an update can give the exe a new icon at the same path.
+    /// </summary>
+    public static void NotifyChanged(string path) => SHChangeNotify(SHCNE_UPDATEITEM, SHCNF_PATHW, Path.GetFullPath(path), null);
+
+    private const int SHCNE_UPDATEITEM = 0x2000;
+    private const uint SHCNF_PATHW = 0x0005;
+
+    [LibraryImport("shell32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial void SHChangeNotify(int eventId, uint flags, string item1, string? item2);
 
     [ComImport]
     [Guid("00021401-0000-0000-C000-000000000046")]

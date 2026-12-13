@@ -39,6 +39,7 @@ RecordingRun (one recording, Start to Stop)
 - **`src/TrackTap.App`** is the WPF tray app.
 - **`tools/TrackTap.Cli`** is a console host for the same engine, for development and tests.
 - **`tools/TestAlbum`** generates a synthetic album of tones with exactly known boundaries.
+- **`tools/MakeIcon.cs`** draws the exe's icon.
 
 **Threads:**
 - **Capture thread.** It is MTA, registered with MMCSS, and does nothing but copy: one copy from the audio engine's buffer into a pooled array, then a queue add. No I/O, logging or event handlers run on it.
@@ -318,6 +319,7 @@ Optional, and off by default. It fills in the album artist, track and disc numbe
   - warnings, and the bar for interrupted recordings;
   - the songs of this recording, newest first, each with a mark: Complete, Altered, Incomplete, No track, Not kept or Failed.
 - **The tray icon** shows the state by its colour. Closing the window keeps the app running in the tray.
+- **The icons** are one picture, `AppIcons.Emblem`: a dot on a dark disc with a light rim. The tray's and the windows' are drawn at startup in the state's colour. The exe's, `TrackTap.ico`, is the red one at 16–256 px, written by `dotnet run tools/MakeIcon.cs`; Explorer and the Start menu show it.
 - **Levels** are polled at 30 Hz and everything else at 4 Hz. The engine's events are posted to the UI thread with `Dispatcher.BeginInvoke`.
 - **The settings window** describes each option in at most one sentence. Longer explanations go in `README.md`, which the window links to.
 
@@ -384,6 +386,7 @@ dotnet publish src/TrackTap.App -c Release -r win-x64 -o artifacts/publish/Track
 - With a runtime identifier, the app publishes self-contained, as one compressed `TrackTap.exe`. WPF can't be trimmed.
 - The native libraries stay beside the exe: WPF's `*_cor3.dll` files and `libmp3lame.64.dll`. Bundled, they would be unpacked to `%TEMP%` at every start.
 - `README.md`, `LICENSE.txt` and `THIRD-PARTY-NOTICES.md` go beside the exe too.
+- The exe carries `TrackTap.ico`. Installing or updating tells the shell the exe and its Start menu shortcut changed, so a new icon isn't hidden behind a cached one.
 - A build step writes `TrackTap.files`, the list of the build's files. The installer copies exactly these, and the uninstaller deletes exactly these.
 - There is no MSIX and no signing. MSIX needs a certificate the PC trusts, and a per-user install doesn't.
 

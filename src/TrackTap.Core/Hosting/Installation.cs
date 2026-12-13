@@ -102,6 +102,8 @@ public sealed class Installation(InstallLocations locations)
 
         string exe = locations.ExePath;
         ShellLink.Create(locations.StartMenuShortcut, exe, "", locations.ProgramDirectory, "Records an app's sound and saves each track as a tagged MP3", exe);
+        ShellLink.NotifyChanged(exe);
+        ShellLink.NotifyChanged(locations.StartMenuShortcut);
         long bytes = BuildFiles(locations.ProgramDirectory).Sum(f => new FileInfo(f).Length);
         using (var key = Registry.CurrentUser.CreateSubKey(locations.UninstallKey))
         {
