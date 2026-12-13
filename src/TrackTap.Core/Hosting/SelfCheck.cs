@@ -93,7 +93,7 @@ public static class SelfCheck
                  {
                      ("Settings folder", paths.RoamingDirectory),
                      ("Data folder", paths.LocalDirectory),
-                     ("Library folder", settings.LibraryFolder),
+                     ("Library folder", settings.SongsFolder),
                      ("Recordings folder", settings.RecordingsFolder),
                  })
         {

@@ -290,7 +290,8 @@ public sealed class MainViewModel : ObservableObject
     public double LeftPeakDb { get => _leftPeakDb; private set => Set(ref _leftPeakDb, value); }
     public double RightPeakDb { get => _rightPeakDb; private set => Set(ref _rightPeakDb, value); }
 
-    public string LibraryFolder => Settings.LibraryFolder;
+    /// <summary>Where the songs go: the library folder, or the folder set for "All in one folder".</summary>
+    public string LibraryFolder => Settings.SongsFolder;
 
     /// <summary>"High (VBR -V 2, about 190 kbps)", or "Custom (160 kbps constant)".</summary>
     public string QualityText => Mp3Presets.Matching(Settings.Mp3) is { } preset
@@ -303,7 +304,7 @@ public sealed class MainViewModel : ObservableObject
         settings.Save(_paths);
         Settings = settings;
         _log.Write($"Settings saved: recording {(settings.HasTarget ? $"{settings.TargetName} ({settings.TargetApp})" : "no app yet")}, track names {settings.TrackNames}; " +
-                   $"sound without a track {(settings.KeepUntitled ? "kept" : "not kept")}; library {settings.LibraryFolder}; {settings.Mp3}; incomplete songs " +
+                   $"sound without a track {(settings.KeepUntitled ? "kept" : "not kept")}; library {settings.SongsFolder}; {settings.Mp3}; incomplete songs " +
                    $"{(settings.KeepIncomplete ? $"kept if at least {settings.MinimumIncompleteSeconds:0.#} s" : "not kept")}; lookup " +
                    $"{(settings.LookupEnabled ? $"on ({settings.LookupCountries})" : "off")}; raw recordings {(settings.KeepRawRecordings ? "kept" : "deleted")} in {settings.RecordingsFolder}");
         OnPropertyChanged(nameof(LibraryFolder));
@@ -357,7 +358,7 @@ public sealed class MainViewModel : ObservableObject
         }
 
         var settings = Settings.Clone();
-        var space = await Task.Run(() => DiskSpace.BeforeStart(settings.RecordingsFolder, settings.LibraryFolder));
+        var space = await Task.Run(() => DiskSpace.BeforeStart(settings.RecordingsFolder, settings.SongsFolder));
         if (space.Verdict == SpaceVerdict.TooLow)
         {
             _log.Write($"Not starting: {space.Message}");
@@ -415,7 +416,7 @@ public sealed class MainViewModel : ObservableObject
         if (space.Verdict == SpaceVerdict.Low && WarningText.Length == 0) WarningText = space.Message!;
         _meterTimer.Start();
         _statusTimer.Start();
-        _log.Write($"Recording started: {settings.TargetName} ({settings.TargetApp}), track names {settings.TrackNames}; session {run.SessionDirectory}; library {settings.LibraryFolder}; {settings.Mp3}; lookup " +
+        _log.Write($"Recording started: {settings.TargetName} ({settings.TargetApp}), track names {settings.TrackNames}; session {run.SessionDirectory}; library {settings.SongsFolder}; {settings.Mp3}; lookup " +
                    $"{(settings.LookupEnabled ? $"on ({settings.LookupCountries})" : "off")}" +
                    (space.Verdict == SpaceVerdict.Low ? $"; {space.Message}" : ""));
     }
@@ -978,8 +979,8 @@ public sealed class MainViewModel : ObservableObject
     {
         try
         {
-            Directory.CreateDirectory(Settings.LibraryFolder);
-            Process.Start(new ProcessStartInfo(Settings.LibraryFolder) { UseShellExecute = true });
+            Directory.CreateDirectory(Settings.SongsFolder);
+            Process.Start(new ProcessStartInfo(Settings.SongsFolder) { UseShellExecute = true });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {

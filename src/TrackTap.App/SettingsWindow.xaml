@@ -25,7 +25,7 @@
                        Visibility="{Binding Recording, Converter={StaticResource Visible}}" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
                 <Button Content="Save" IsDefault="True" IsEnabled="{Binding CanSave}" Click="OnSave" MinWidth="96" Padding="12,6" Margin="0,0,8,0" />
-                <Button Content="Cancel" IsCancel="True" MinWidth="96" Padding="12,6" />
+                <Button Content="Cancel" IsCancel="True" Click="OnCancel" MinWidth="96" Padding="12,6" />
             </StackPanel>
         </StackPanel>
 
@@ -56,9 +56,22 @@
                 <TextBlock Text="{Binding QualitySize}" Style="{StaticResource Hint}" />
 
                 <TextBlock Text="File names" Style="{StaticResource Heading}" />
-                <RadioButton Content="In artist and album folders" IsChecked="{Binding LayoutFolders}" />
-                <RadioButton Content="All in one folder, named Artist - Title" IsChecked="{Binding LayoutOneFolder}" Margin="0,6,0,0" />
-                <RadioButton Content="Custom template" IsChecked="{Binding LayoutCustom}" Margin="0,6,0,0" />
+                <RadioButton Content="In artist and album folders" IsChecked="{Binding LayoutFolders}" GroupName="FileLayout" />
+                <DockPanel Margin="0,6,0,0">
+                    <RadioButton DockPanel.Dock="Left" Content="All in one folder" IsChecked="{Binding LayoutOneFolder}" GroupName="FileLayout"
+                                 VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <Button DockPanel.Dock="Right" Content="Browse…" Click="OnBrowseOneFolder" Padding="12,5" Margin="8,0,0,0"
+                            IsEnabled="{Binding LayoutOneFolder}" />
+                    <!-- The folder for this layout. Empty, it shows the folder used then: the library folder. -->
+                    <Grid IsEnabled="{Binding LayoutOneFolder}">
+                        <TextBox x:Name="OneFolderBox" Text="{Binding OneFolderPath, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"
+                                 ToolTip="The folder every song goes in; empty uses the library folder." />
+                        <TextBlock Text="{Binding OneFolderPlaceholder}" Opacity="0.5" Margin="9,0,9,0" VerticalAlignment="Center"
+                                   IsHitTestVisible="False" TextTrimming="CharacterEllipsis"
+                                   Visibility="{Binding OneFolderPathEmpty, Converter={StaticResource Visible}}" />
+                    </Grid>
+                </DockPanel>
+                <RadioButton Content="Custom template" IsChecked="{Binding LayoutCustom}" GroupName="FileLayout" Margin="0,6,0,0" />
                 <TextBox Text="{Binding Template, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" VerticalContentAlignment="Center"
                          Margin="0,8,0,0" Visibility="{Binding LayoutCustom, Converter={StaticResource Visible}}" />
                 <TextBlock Style="{StaticResource Hint}">

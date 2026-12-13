@@ -27,9 +27,18 @@ public partial class SettingsWindow : Window
         Close();
     }
 
+    /// <summary>IsCancel alone only closes a window opened with ShowDialog; this one is opened with Show. Esc presses it too.</summary>
+    private void OnCancel(object sender, RoutedEventArgs e) => Close();
+
     private void OnBrowseLibrary(object sender, RoutedEventArgs e)
     {
         if (PickFolder("Choose the library folder", _model.LibraryFolder) is { } folder) _model.LibraryFolder = folder;
+    }
+
+    private void OnBrowseOneFolder(object sender, RoutedEventArgs e)
+    {
+        string current = _model.OneFolderPath.Trim().Length > 0 ? _model.OneFolderPath.Trim() : _model.LibraryFolder;
+        if (PickFolder("Choose the folder for all songs", current) is { } folder) _model.OneFolderPath = folder;
     }
 
     private void OnBrowseRecordings(object sender, RoutedEventArgs e)

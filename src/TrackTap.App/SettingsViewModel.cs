@@ -48,6 +48,7 @@ public sealed class SettingsViewModel : ObservableObject
     private int _bitrate;
     private int _vbrQuality;
     private string _template;
+    private string _oneFolderPath;
     private bool _keepIncomplete;
     private string _minimumIncomplete;
     private bool _lookupEnabled;
@@ -73,6 +74,7 @@ public sealed class SettingsViewModel : ObservableObject
         QualityChoices = [.. Mp3Presets.All.Select(p => new QualityChoice(p, p.Label, p.Description)), QualityChoice.Custom];
         _quality = QualityChoices.FirstOrDefault(c => c.Preset?.Settings.SameEncoding(settings.Mp3) == true) ?? QualityChoice.Custom;
         _template = settings.FileNameTemplate;
+        _oneFolderPath = settings.OneFolderPath;
         _layout = _template == PathTemplate.DefaultLibrary ? FileLayout.Folders
             : _template == PathTemplate.FlatLibrary ? FileLayout.OneFolder
             : FileLayout.Custom;
@@ -161,7 +163,7 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>Every song in the library folder, named "Artist - Title".</summary>
+    /// <summary>Every song in one folder, named "Artist - Title".</summary>
     public bool LayoutOneFolder
     {
         get => _layout == FileLayout.OneFolder;
@@ -170,6 +172,22 @@ public sealed class SettingsViewModel : ObservableObject
             if (value) SetLayout(FileLayout.OneFolder);
         }
     }
+
+    /// <summary>The folder for "All in one folder"; empty means the library folder.</summary>
+    public string OneFolderPath
+    {
+        get => _oneFolderPath;
+        set
+        {
+            if (Change(ref _oneFolderPath, value)) OnPropertyChanged(nameof(OneFolderPathEmpty));
+        }
+    }
+
+    /// <summary>The box is empty, so it shows the default folder in grey.</summary>
+    public bool OneFolderPathEmpty => _oneFolderPath.Length == 0;
+
+    /// <summary>The folder used when the box is empty: the library folder, as it is typed now.</summary>
+    public string OneFolderPlaceholder => _libraryFolder;
 
     /// <summary>The user's own template, edited in the box.</summary>
     public bool LayoutCustom
@@ -196,7 +214,14 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>A recording is running: changes apply from the next one.</summary>
     public bool Recording { get; }
 
-    public string LibraryFolder { get => _libraryFolder; set => Change(ref _libraryFolder, value); }
+    public string LibraryFolder
+    {
+        get => _libraryFolder;
+        set
+        {
+            if (Change(ref _libraryFolder, value)) OnPropertyChanged(nameof(OneFolderPlaceholder));
+        }
+    }
 
     public bool UseVbr
     {
@@ -265,6 +290,7 @@ public sealed class SettingsViewModel : ObservableObject
         s.Bitrate = _bitrate;
         s.VbrQuality = _vbrQuality;
         s.FileNameTemplate = _template;
+        s.OneFolderPath = _oneFolderPath.Trim();
         s.KeepIncomplete = _keepIncomplete;
         s.MinimumIncompleteSeconds = ParseSeconds(_minimumIncomplete) ?? -1;
         s.KeepUntitled = _keepUntitled;

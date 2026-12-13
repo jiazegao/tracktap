@@ -50,6 +50,12 @@ public sealed class RecorderSettings
 
     public string FileNameTemplate { get; set; } = PathTemplate.DefaultLibrary;
 
+    /// <summary>
+    /// Where the songs go when they are all in one folder (<see cref="PathTemplate.FlatLibrary"/>). Empty means the
+    /// library folder.
+    /// </summary>
+    public string OneFolderPath { get; set; } = "";
+
     public string IncompleteTemplate { get; set; } = PathTemplate.DefaultIncomplete;
 
     /// <summary>Keep songs that weren't recorded whole (in _Incomplete), or don't write them at all.</summary>
@@ -77,6 +83,17 @@ public sealed class RecorderSettings
     public bool ChecklistDone { get; set; }
 
     public static RecorderSettings Defaults(AppPaths paths) => new RecorderSettings().FillBlanks(paths);
+
+    /// <summary>Every song goes in one folder: the file name template is the one-folder one.</summary>
+    [JsonIgnore]
+    public bool IsOneFolder => FileNameTemplate == PathTemplate.FlatLibrary;
+
+    /// <summary>
+    /// Where the MP3s really go: the one-folder path when that layout is chosen and a path is set, otherwise the
+    /// library folder. Incomplete songs and recordings without track names go under it too.
+    /// </summary>
+    [JsonIgnore]
+    public string SongsFolder => IsOneFolder && !string.IsNullOrWhiteSpace(OneFolderPath) ? OneFolderPath.Trim() : LibraryFolder;
 
     /// <summary>An app has been chosen to record.</summary>
     [JsonIgnore]
@@ -139,6 +156,8 @@ public sealed class RecorderSettings
     {
         var problems = new List<string>();
         if (!IsFullPath(LibraryFolder)) problems.Add("Choose a library folder: a full path, such as C:\\Users\\you\\Music\\TrackTap.");
+        if (IsOneFolder && !string.IsNullOrWhiteSpace(OneFolderPath) && !IsFullPath(OneFolderPath.Trim()))
+            problems.Add("The folder for \"All in one folder\" must be a full path, such as D:\\Songs; leave it empty to use the library folder.");
         if (!IsFullPath(RecordingsFolder)) problems.Add("Choose a recordings folder: a full path.");
         try
         {
@@ -169,7 +188,7 @@ public sealed class RecorderSettings
     /// <summary>The exporter's options for a recording whose songs.jsonl is <paramref name="logPath"/>.</summary>
     public ExportOptions ToExportOptions(string? logPath) => new()
     {
-        LibraryDirectory = LibraryFolder,
+        LibraryDirectory = SongsFolder,
         Encoder = Mp3,
         Template = FileNameTemplate,
         IncompleteTemplate = IncompleteTemplate,

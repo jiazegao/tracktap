@@ -191,6 +191,48 @@ public class RecorderSettingsTests : IDisposable
     }
 
     [Fact]
+    public void AllInOneFolderCanHaveAFolderOfItsOwn()
+    {
+        var s = RecorderSettings.Defaults(_paths);
+        string elsewhere = Path.Combine(_dir.Path, "songs");
+
+        // Empty, the songs go to the library folder, as before.
+        s.FileNameTemplate = PathTemplate.FlatLibrary;
+        Assert.True(s.IsOneFolder);
+        Assert.Equal(s.LibraryFolder, s.SongsFolder);
+        Assert.Equal(s.LibraryFolder, s.ToExportOptions(null).LibraryDirectory);
+
+        s.OneFolderPath = $"  {elsewhere} ";
+        Assert.Equal(elsewhere, s.SongsFolder);
+        Assert.Equal(elsewhere, s.ToExportOptions(null).LibraryDirectory);
+        Assert.Empty(s.Validate());
+
+        // The folder belongs to that layout only: with folders per artist and album, it is the library again.
+        s.FileNameTemplate = PathTemplate.DefaultLibrary;
+        Assert.False(s.IsOneFolder);
+        Assert.Equal(s.LibraryFolder, s.SongsFolder);
+        Assert.Equal(s.LibraryFolder, s.ToExportOptions(null).LibraryDirectory);
+
+        s.Save(_paths);
+        Assert.Equal($"  {elsewhere} ", RecorderSettings.Load(_paths).Settings.OneFolderPath);
+    }
+
+    [Fact]
+    public void TheOneFolderPathMustBeAFullPathWhenItIsUsed()
+    {
+        var s = RecorderSettings.Defaults(_paths);
+        s.OneFolderPath = "Songs";
+        Assert.Empty(s.Validate()); // not used by the layout chosen
+
+        s.FileNameTemplate = PathTemplate.FlatLibrary;
+        Assert.Contains("All in one folder", Assert.Single(s.Validate()));
+
+        s.OneFolderPath = "   ";
+        Assert.Empty(s.Validate());
+        Assert.Equal(s.LibraryFolder, s.SongsFolder);
+    }
+
+    [Fact]
     public void ABlankTrackNamesSettingMeansAutomatic()
     {
         Directory.CreateDirectory(_paths.RoamingDirectory);

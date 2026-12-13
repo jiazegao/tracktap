@@ -1,5 +1,8 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -9,9 +12,10 @@ using TrackTap.Core.Locator;
 namespace TrackTap.App;
 
 /// <summary>
-/// --snapshot: renders each window, filled with sample data, to a PNG (docs/architecture.md, "Tests"). The windows are
-/// shown off-screen, outside the taskbar, so the layout can be checked without anyone at the screen. Nothing is
-/// recorded and no settings are written.
+/// --snapshot: renders each window, filled with sample data, to a PNG (docs/architecture.md, "Tests"), then presses
+/// each window's closing buttons and writes whether they worked to checks.txt. The windows are shown off-screen,
+/// outside the taskbar, so the layout and the buttons can be checked without anyone at the screen. Nothing is recorded
+/// and no settings are written. The exit code is 1 if a button check failed.
 /// </summary>
 internal static class Snapshot
 {
@@ -35,6 +39,9 @@ internal static class Snapshot
         oneFolder.Bitrate = 160;
         oneFolder.FileNameTemplate = TrackTap.Core.Library.PathTemplate.FlatLibrary;
         Render(new SettingsWindow(new SettingsViewModel(oneFolder, recording: false)) { Height = 1250 }, Path.Combine(folder, "settings-one-folder.png"));
+        var oneFolderElsewhere = oneFolder.Clone();
+        oneFolderElsewhere.OneFolderPath = @"D:\Songs";
+        Render(new SettingsWindow(new SettingsViewModel(oneFolderElsewhere, recording: false)) { Height = 1250 }, Path.Combine(folder, "settings-one-folder-path.png"));
         var template = settings.Clone();
         template.FileNameTemplate = @"{artist}\{year} - {album}\{track:00} {title}";
         Render(new SettingsWindow(new SettingsViewModel(template, recording: false)) { Height = 1250 }, Path.Combine(folder, "settings-template.png"));
@@ -54,10 +61,68 @@ internal static class Snapshot
         var interrupted = new MainViewModel(paths, settings, log, Dispatcher.CurrentDispatcher);
         interrupted.LoadDemoRecovery();
         Render(new MainWindow { DataContext = interrupted }, Path.Combine(folder, "main-interrupted.png"));
-        return 0;
+
+        var checks = CheckButtons(settings);
+        File.WriteAllLines(Path.Combine(folder, "checks.txt"), checks.Select(c => $"{(c.Passed ? "pass" : "FAIL")}  {c.What}"));
+        return checks.All(c => c.Passed) ? 0 : 1;
     }
 
-    private static void Render(Window window, string path, Action<Window>? prepare = null)
+    /// <summary>
+    /// Presses the buttons that should close the checklist and the settings, as a click would. A layout can't show
+    /// whether a button does anything, and these windows aren't dialogs, so nothing closes them for free.
+    /// </summary>
+    private static List<(string What, bool Passed)> CheckButtons(RecorderSettings settings)
+    {
+        var checks = new List<(string, bool)>();
+        ChecklistViewModel Checklist(bool startAfter) => new(startAfter, "HarborPlayer.exe", "Harbor Player", measure: false);
+
+        checks.Add(("The checklist's Close button closes it", Closes(new ChecklistWindow(Checklist(startAfter: false)), "Close")));
+
+        bool started = false;
+        bool closed = Closes(new ChecklistWindow(Checklist(startAfter: true), () => started = true), "Start recording");
+        checks.Add(("The checklist's Start recording button closes it and starts", closed && started));
+
+        bool saved = false;
+        closed = Closes(new SettingsWindow(new SettingsViewModel(settings, recording: false), _ => saved = true), "Cancel");
+        checks.Add(("The settings' Cancel button closes them without saving", closed && !saved));
+
+        closed = Closes(new SettingsWindow(new SettingsViewModel(settings, recording: false), _ => saved = true), "Save");
+        checks.Add(("The settings' Save button saves and closes them", closed && saved));
+        return checks;
+    }
+
+    /// <summary>Shows a window off-screen, presses the button with the given text the way a click does, and says whether the window closed.</summary>
+    private static bool Closes(Window window, string buttonText)
+    {
+        bool closed = false;
+        window.Closed += (_, _) => closed = true;
+        ShowOffScreen(window);
+        try
+        {
+            if (FindButton(window, buttonText) is not { IsEnabled: true } button) return false;
+            // The automation peer's Invoke runs the button's own click path, including what IsDefault and IsCancel do.
+            ((IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)).Invoke();
+            window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+            return closed;
+        }
+        finally
+        {
+            if (!closed) window.Close();
+        }
+    }
+
+    private static Button? FindButton(DependencyObject root, string text)
+    {
+        for (int i = 0, n = VisualTreeHelper.GetChildrenCount(root); i < n; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is Button { Content: string content } button && content == text) return button;
+            if (FindButton(child, text) is { } found) return found;
+        }
+        return null;
+    }
+
+    private static void ShowOffScreen(Window window)
     {
         window.ShowInTaskbar = false;
         window.ShowActivated = false;
@@ -67,6 +132,11 @@ internal static class Snapshot
         window.Show();
         // Let layout, data binding and rendering settle.
         window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+    }
+
+    private static void Render(Window window, string path, Action<Window>? prepare = null)
+    {
+        ShowOffScreen(window);
         if (prepare is not null)
         {
             prepare(window);

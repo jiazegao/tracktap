@@ -100,8 +100,13 @@ internal static class Setup
         {
             var paths = AppPaths.Default;
             var (settings, _) = RecorderSettings.Load(paths);
+            // Songs can be in the library folder and in the folder set for "All in one folder".
+            string oneFolder = settings.OneFolderPath.Trim();
+            string songs = oneFolder.Length == 0 || oneFolder.Equals(settings.LibraryFolder, StringComparison.OrdinalIgnoreCase)
+                ? settings.LibraryFolder
+                : $"{settings.LibraryFolder} and {oneFolder}";
             MessageBox.Show("TrackTap was uninstalled. These are kept, in case you want them:\n\n" +
-                            $"• your songs, in {settings.LibraryFolder}\n" +
+                            $"• your songs, in {songs}\n" +
                             $"• the settings, in {paths.RoamingDirectory}\n" +
                             $"• recordings, logs and the lookup cache, in {paths.LocalDirectory}\n\n" +
                             "Delete those folders if you don't need them.",

@@ -143,7 +143,10 @@ Every MP3 records the encoder's delay and padding (in its LAME tag), so players 
   - With the metadata lookup, songs go to `Album Artist\Album\03 Title.mp3`, with a disc number on multi-disc albums: `2-05 Title.mp3`.
   - Without the lookup there's no album artist or track number, so songs go to `Artist\Album\Title.mp3`.
   - Without an album, they go to `Artist - Title.mp3`. With a title only, as for a web video, the file is `Title.mp3`.
-- **All in one folder:** every song goes straight into the library folder as `Artist - Title.mp3`, with all the artists the app shows.
+- **All in one folder:** every song goes straight into one folder as `Artist - Title.mp3`, with all the artists the app shows.
+  - The box beside the option sets that folder: type a path, or choose one with **Browse**.
+  - Left empty, it is the library folder, which the box shows in grey.
+  - The folder is used only with this option. Incomplete songs (`_Incomplete`) and recordings without track names go under it too.
 - **Custom template:** the name is built from fields in braces.
   - The fields are `{title}`, `{artist}`, `{album}`, `{albumartist}`, `{track}`, `{tracks}`, `{disc}`, `{discs}`, `{year}` and `{genre}`.
   - `{track:00}` pads a number with zeros.
@@ -179,7 +182,7 @@ Incomplete songs are kept in `_Incomplete` if they're at least the length you se
 ### Sound without track names
 
 Ticked (the default), sound the app named no track for is kept as dated recordings, as "Track names" above describes. They are marked **No track** in the list.
-- They go in a folder named after the app. With "All in one folder", they go in the library folder itself.
+- They go in a folder named after the app. With "All in one folder", they go in that one folder itself.
 - Unticked, that sound isn't saved. It is still listed, as **Not kept**.
 
 ### Metadata lookup
@@ -233,7 +236,7 @@ If TrackTap, or Windows, stops while a recording is running, the raw audio recor
 | What | Where |
 |---|---|
 | TrackTap, when installed | `%LocalAppData%\Programs\TrackTap` |
-| Your MP3s | The library folder (`Music\TrackTap` by default) |
+| Your MP3s | The library folder (`Music\TrackTap` by default), or the folder set for "All in one folder" |
 | Settings | `%AppData%\TrackTap\settings.json` |
 | Logs | `%LocalAppData%\TrackTap\logs`, one file a day, deleted after 30 days |
 | Recordings in progress, and kept raw audio | `%LocalAppData%\TrackTap\sessions` |

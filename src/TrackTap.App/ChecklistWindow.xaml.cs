@@ -21,4 +21,10 @@ public partial class ChecklistWindow : Window
         Close();
         _start?.Invoke();
     }
+
+    /// <summary>
+    /// IsCancel alone only closes a window opened with ShowDialog, and this one is opened with Show. IsCancel stays,
+    /// so Esc presses the button.
+    /// </summary>
+    private void OnClose(object sender, RoutedEventArgs e) => Close();
 }

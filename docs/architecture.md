@@ -328,6 +328,7 @@ Optional, and off by default. It fills in the album artist, track and disc numbe
 - Missing fields take their defaults, so an older file still loads. A damaged file is set aside as `settings.json.bad`.
 - The file is written beside itself first, then swapped in, so a crash can't leave half a file.
 - The app to record and the track-name source are saved when they are chosen in the main window.
+- **Where the songs go** (`SongsFolder`) is the library folder, except that the "All in one folder" layout can have a folder of its own (`OneFolderPath`). Empty, that is the library folder too.
 - Start with Windows is kept in the registry, not in this file.
 
 ### Checklist
@@ -342,6 +343,8 @@ Optional, and off by default. It fills in the album artist, track and disc numbe
 - A named mutex allows one copy per data folder.
 - A second launch signals the first and exits. Plain, it asks the first to show its window. `--exit` asks it to finish saving and exit.
 - `--snapshot <folder>` renders each window, filled with sample data, to PNG and exits. It checks a layout without driving the screen.
+  - It also presses the buttons that close the checklist and the settings, writes the results to `checks.txt`, and exits with 1 if one failed.
+  - Those windows are opened with `Show`, so `IsCancel` alone doesn't close them: each closing button needs a `Click` handler.
 
 ### Logs
 
@@ -415,7 +418,7 @@ dotnet publish src/TrackTap.App -c Release -r win-x64 -o artifacts/publish/Track
 - **`TrackTap.Cli selftest`** plays test-album tracks from a child process into an output device, records it, and compares the recording with the source sample by sample. A virtual audio cable keeps it silent.
 - **`TrackTap.Cli split --manifest`** checks a recorded session's cuts against the test album's real boundaries (±50 ms).
 - **`TrackTap.Cli mp3check`** checks written MP3s: the LAME tag's exact length, the tags read back, and, with FFmpeg, the decoded audio against the session's.
-- **`--snapshot`** renders the windows for a layout check.
+- **`--snapshot`** renders the windows for a layout check, and checks that their closing buttons close them.
 
 ### The test album
 
