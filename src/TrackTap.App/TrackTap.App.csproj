@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <RootNamespace>TrackTap.App</RootNamespace>
+    <AssemblyName>TrackTap</AssemblyName>
+    <Version>0.6.0</Version>
+    <UseWPF>true</UseWPF>
+    <!-- Only for the tray icon (NotifyIcon); every window is WPF. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- LibraryImport's generated stubs (AppIcons.DestroyIcon). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!--
+      WFO0003 asks Windows Forms apps to set high-DPI mode in code instead of the manifest. This is a WPF app that only
+      borrows Windows Forms' tray icon, and WPF reads its DPI awareness from the manifest.
+    -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <!--
+    The published build (docs/architecture.md, "Packaging"): dotnet publish -c Release -r win-x64. It is self-contained, so
+    the .NET runtime needn't be installed, and its managed code is one compressed TrackTap.exe. Native libraries
+    (WPF's and LAME) stay beside it rather than being unpacked to %TEMP% at every start. WPF can't be trimmed.
+    These apply only when a runtime identifier is given, so dotnet build is unchanged.
+  -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>false</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!--
+    TrackTap.files lists the build's files, so the installer copies exactly these from wherever the build is run
+    (docs/architecture.md, "Install, update, uninstall"), and the uninstaller deletes exactly these. Publish to an empty
+    folder, or old files there would be listed too.
+  -->
+  <Target Name="ListBuildFiles" AfterTargets="Publish" Condition="'$(PublishSingleFile)' == 'true'">
+    <ItemGroup>
+      <_TrackTapBuildFile Include="$(PublishDir)*.*" Exclude="$(PublishDir)TrackTap.files" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(PublishDir)TrackTap.files" Lines="@(_TrackTapBuildFile->'%(Filename)%(Extension)')" Overwrite="true" />
+  </Target>
+
+  <ItemGroup>
+    <!-- WPF and Windows Forms share many type names (Application, MessageBox, Brush, Color…); only WPF's are imported. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TrackTap.Core\TrackTap.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The settings window links to it for what its one-line descriptions leave out. -->
+    <None Include="..\..\README.md" Link="README.md" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <!-- The licence and the notices for LAME, TagLibSharp and the rest travel with every build. -->
+    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+</Project>

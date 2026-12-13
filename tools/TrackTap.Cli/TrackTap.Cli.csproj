@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <RootNamespace>TrackTap.Cli</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Only the test player uses NAudio; the engine has its own Core Audio interop. -->
+    <PackageReference Include="NAudio.Wasapi" Version="3.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TrackTap.Core\TrackTap.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The test-album manifest model is shared with tools/TestAlbum. -->
+    <Compile Include="..\TestAlbum\Manifest.cs" Link="Shared\Manifest.cs" />
+  </ItemGroup>
+
+</Project>

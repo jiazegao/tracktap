@@ -1,0 +1,115 @@
+<Window x:Class="TrackTap.App.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="TrackTap settings" Width="660" Height="760" MinWidth="520" MinHeight="480"
+        WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+        <Style x:Key="Heading" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,18,0,6" />
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Opacity" Value="0.72" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="22,8,22,16">
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock Text="{Binding Problems}" Foreground="#D13438" TextWrapping="Wrap" Margin="0,10,0,0" />
+            <TextBlock Text="A recording is running: changes apply from the next one." Style="{StaticResource Hint}"
+                       Visibility="{Binding Recording, Converter={StaticResource Visible}}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                <Button Content="Save" IsDefault="True" IsEnabled="{Binding CanSave}" Click="OnSave" MinWidth="96" Padding="12,6" Margin="0,0,8,0" />
+                <Button Content="Cancel" IsCancel="True" MinWidth="96" Padding="12,6" />
+            </StackPanel>
+        </StackPanel>
+
+        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,8,0">
+                <TextBlock Text="Library folder" Style="{StaticResource Heading}" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Browse…" Click="OnBrowseLibrary" Padding="12,5" Margin="8,0,0,0" />
+                    <TextBox Text="{Binding LibraryFolder, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" />
+                </DockPanel>
+
+                <TextBlock Text="Audio quality" Style="{StaticResource Heading}" />
+                <ComboBox ItemsSource="{Binding QualityChoices}" SelectedItem="{Binding SelectedQuality}" DisplayMemberPath="Label"
+                          HorizontalAlignment="Left" MinWidth="360" />
+                <TextBlock Text="{Binding QualityDescription}" Style="{StaticResource Hint}" />
+                <StackPanel Margin="0,10,0,0" Visibility="{Binding IsCustom, Converter={StaticResource Visible}}">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="Constant bitrate" IsChecked="{Binding UseCbr}" VerticalAlignment="Center" MinWidth="150" />
+                        <ComboBox ItemsSource="{Binding BitrateChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  SelectedValue="{Binding Bitrate}" IsEnabled="{Binding UseCbr}" MinWidth="240" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <RadioButton Content="Variable bitrate" IsChecked="{Binding UseVbr}" VerticalAlignment="Center" MinWidth="150" />
+                        <ComboBox ItemsSource="{Binding VbrChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  SelectedValue="{Binding VbrQuality}" IsEnabled="{Binding UseVbr}" MinWidth="240" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock Text="{Binding QualitySize}" Style="{StaticResource Hint}" />
+
+                <TextBlock Text="File names" Style="{StaticResource Heading}" />
+                <RadioButton Content="In artist and album folders" IsChecked="{Binding LayoutFolders}" />
+                <RadioButton Content="All in one folder, named Artist - Title" IsChecked="{Binding LayoutOneFolder}" Margin="0,6,0,0" />
+                <RadioButton Content="Custom template" IsChecked="{Binding LayoutCustom}" Margin="0,6,0,0" />
+                <TextBox Text="{Binding Template, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" VerticalContentAlignment="Center"
+                         Margin="0,8,0,0" Visibility="{Binding LayoutCustom, Converter={StaticResource Visible}}" />
+                <TextBlock Style="{StaticResource Hint}">
+                    <Run Text="With the lookup:" /> <Run Text="{Binding PreviewLookedUp, Mode=OneWay}" FontFamily="Consolas" />
+                    <LineBreak />
+                    <Run Text="Without it:" /> <Run Text="{Binding PreviewPlain, Mode=OneWay}" FontFamily="Consolas" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource Hint}" Visibility="{Binding LayoutCustom, Converter={StaticResource Visible}}"
+                           Text="Use fields such as {artist}, {album}, {track:00} and {title}; the README explains the rest." />
+
+                <TextBlock Text="Incomplete songs" Style="{StaticResource Heading}" />
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Content="Keep them in the __Incomplete folder if at least" IsChecked="{Binding KeepIncomplete}" VerticalAlignment="Center" />
+                    <TextBox Text="{Binding MinimumIncomplete, UpdateSourceTrigger=PropertyChanged}" Width="56" Margin="8,0" IsEnabled="{Binding KeepIncomplete}" VerticalContentAlignment="Center" />
+                    <TextBlock Text="seconds long" VerticalAlignment="Center" />
+                </StackPanel>
+                <RadioButton Content="Don't keep them" IsChecked="{Binding DiscardIncomplete}" Margin="0,8,0,0" />
+                <TextBlock Style="{StaticResource Hint}" Text="Incomplete means not recorded whole, for example joined mid-song or skipped." />
+
+                <TextBlock Text="Sound without track names" Style="{StaticResource Heading}" />
+                <CheckBox Content="Keep it as dated recordings" IsChecked="{Binding KeepUntitled}" />
+                <TextBlock Style="{StaticResource Hint}" Text="Each stretch of sound the app named no track for is saved in a folder named after the app." />
+
+                <TextBlock Text="Metadata lookup" Style="{StaticResource Heading}" />
+                <CheckBox Content="Look up the album artist, track numbers, year and genre" IsChecked="{Binding LookupEnabled}" />
+                <TextBlock Style="{StaticResource Hint}" Text="Sends each song's title and artist to Apple's iTunes Search API." />
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0" IsEnabled="{Binding LookupEnabled}">
+                    <TextBlock Text="Storefront" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox Text="{Binding LookupCountries, UpdateSourceTrigger=PropertyChanged}" Width="120" VerticalContentAlignment="Center" />
+                    <TextBlock Text="country codes, such as us or us, cn" VerticalAlignment="Center" Margin="8,0,0,0" Opacity="0.72" />
+                </StackPanel>
+
+                <TextBlock Text="Raw recordings" Style="{StaticResource Heading}" />
+                <CheckBox Content="Keep the raw recording after its songs are saved" IsChecked="{Binding KeepRaw}" />
+                <TextBlock Style="{StaticResource Hint}" Text="Needed only to re-cut a recording, and takes about 10.6 MB a minute." />
+                <DockPanel Margin="0,8,0,0">
+                    <TextBlock DockPanel.Dock="Left" Text="Folder" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Button DockPanel.Dock="Right" Content="Browse…" Click="OnBrowseRecordings" Padding="12,5" Margin="8,0,0,0" />
+                    <TextBox Text="{Binding RecordingsFolder, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" />
+                </DockPanel>
+
+                <StackPanel Visibility="{Binding CanStartWithWindows, Converter={StaticResource Visible}}">
+                    <TextBlock Text="Windows" Style="{StaticResource Heading}" />
+                    <CheckBox Content="Start TrackTap in the tray when I sign in to Windows" IsChecked="{Binding StartWithWindowsChoice}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="It waits there for you to press Start, and records nothing until then." />
+                </StackPanel>
+
+                <TextBlock Margin="0,20,0,4">
+                    <Hyperlink Click="OnReadme">More about each setting in the README</Hyperlink>
+                </TextBlock>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- 10.0.19041 or later is needed for the SMTC (Windows.Media.Control) projections. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <RootNamespace>TrackTap.Core</RootNamespace>
+    <!-- The capture thread hands the writer a span over the audio engine's buffer. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The process-loopback interop is hand-written [ComImport] COM, which LibraryImport can't marshal. -->
+    <NoWarn>$(NoWarn);SYSLIB1054</NoWarn>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Symbols inside the DLL, so the app's published build has no loose .pdb beside it. -->
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- ID3v2.3 tags and cover art in the MP3s. -->
+    <PackageReference Include="TagLibSharp" Version="2.3.0" />
+    <!--
+      Only for the LAME 3.100 DLL it carries (build\libmp3lame.64.dll). The engine calls LAME through its own
+      P/Invoke (Mp3/LameNative.cs), so none of the package's assemblies, its NAudio dependency or its build
+      targets are used.
+    -->
+    <PackageReference Include="NAudio.Lame" Version="2.1.0" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(PkgNAudio_Lame)\build\libmp3lame.64.dll" Link="libmp3lame.64.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TrackTap.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,227 @@
+<Window x:Class="TrackTap.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:TrackTap.App"
+        Title="TrackTap" Width="780" Height="780" MinWidth="560" MinHeight="540"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+        <Style x:Key="Caption" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Opacity" Value="0.72" />
+        </Style>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="#14808080" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="22,18,22,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- State, elapsed time and songs saved -->
+        <DockPanel Grid.Row="0">
+            <StackPanel DockPanel.Dock="Right" Margin="16,0,0,0">
+                <TextBlock Text="{Binding ElapsedText}" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                <TextBlock Text="{Binding SongsText}" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
+            </StackPanel>
+            <Ellipse Width="14" Height="14" Fill="{Binding StatusBrush}" VerticalAlignment="Top" Margin="2,11,12,0" />
+            <StackPanel>
+                <TextBlock Text="{Binding StatusText}" FontSize="24" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding StatusDetail}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- What to record, and where its track names come from -->
+        <StackPanel Grid.Row="1" Margin="0,14,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Record" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                    <Grid>
+                        <ComboBox ItemsSource="{Binding Apps}" SelectedItem="{Binding SelectedApp}" IsEnabled="{Binding CanChoose}"
+                                  IsDropDownOpen="{Binding AppListOpen, Mode=OneWayToSource}" Padding="8,5" HorizontalContentAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type local:AppChoice}">
+                                    <DockPanel>
+                                        <Image Source="{Binding Icon}" Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Center">
+                                            <Image.Style>
+                                                <Style TargetType="Image">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Image.Style>
+                                        </Image>
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Detail}" Opacity="0.6" Margin="10,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Text="Choose an app…" Opacity="0.6" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                   Visibility="{Binding HasNoApp, Converter={StaticResource Visible}}" />
+                    </Grid>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Track names" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                    <ComboBox ItemsSource="{Binding TrackNameChoices}" SelectedItem="{Binding SelectedTrackNames}" DisplayMemberPath="Label"
+                              IsEnabled="{Binding CanChoose}" IsDropDownOpen="{Binding TrackListOpen, Mode=OneWayToSource}" Padding="8,5" />
+                </StackPanel>
+            </Grid>
+            <TextBlock Text="{Binding ChoiceHint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,5,0,0"
+                       Visibility="{Binding HasChoiceHint, Converter={StaticResource Visible}}" />
+        </StackPanel>
+
+        <!-- The song playing now -->
+        <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,16,0,0">
+            <DockPanel>
+                <Border Width="88" Height="88" CornerRadius="6" ClipToBounds="True" Background="#22808080" Margin="0,0,14,0">
+                    <Image Source="{Binding NowCover}" Stretch="UniformToFill" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Now playing" Style="{StaticResource Caption}" />
+                    <TextBlock FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,2,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="{Binding NowTitle}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding NowTitle}" Value="">
+                                        <Setter Property="Text" Value="Nothing" />
+                                        <Setter Property="Opacity" Value="0.55" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding NowLine}" TextTrimming="CharacterEllipsis" Opacity="0.85" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Level meter, the app's mixer volume, and where the track names come from -->
+        <StackPanel Grid.Row="3" Margin="0,16,0,0">
+            <local:LevelMeter Height="46" LeftDb="{Binding LeftDb}" RightDb="{Binding RightDb}"
+                              LeftPeakDb="{Binding LeftPeakDb}" RightPeakDb="{Binding RightPeakDb}"
+                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Window}}" />
+            <TextBlock Text="{Binding MixerText}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+            <TextBlock Text="{Binding TrackNamesText}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+        </StackPanel>
+
+        <!-- Warnings -->
+        <Border Grid.Row="4" Margin="0,12,0,0" Padding="12,8" CornerRadius="6" Background="#40F5A623"
+                Visibility="{Binding HasWarning, Converter={StaticResource Visible}}">
+            <TextBlock Text="{Binding WarningText}" TextWrapping="Wrap" />
+        </Border>
+
+        <!-- A recording that was interrupted (the app or Windows stopped while it ran): save its songs, or discard it -->
+        <Border Grid.Row="5" Margin="0,12,0,0" Padding="12,8" CornerRadius="6" Background="#330078D4"
+                Visibility="{Binding HasRecovery, Converter={StaticResource Visible}}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <Button Content="{Binding RecoverButtonText}" Command="{Binding RecoverCommand}" Padding="12,5" Margin="0,0,8,0"
+                            Visibility="{Binding CanRecover, Converter={StaticResource Visible}}" />
+                    <Button Content="Discard" Command="{Binding DiscardRecoveryCommand}" Padding="12,5"
+                            Visibility="{Binding CanRecover, Converter={StaticResource Visible}}" />
+                    <Button Content="OK" Command="{Binding DismissRecoveryCommand}" Padding="16,5"
+                            Visibility="{Binding RecoveryFinished, Converter={StaticResource Visible}}" />
+                </StackPanel>
+                <TextBlock Text="{Binding RecoveryText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+
+        <!-- Actions -->
+        <WrapPanel Grid.Row="6" Margin="0,16,0,0">
+            <Button Content="{Binding StartStopText}" Command="{Binding StartStopCommand}" MinWidth="160" Padding="18,7" FontWeight="SemiBold" Margin="0,0,8,6" />
+            <Button Content="Open library" Command="{Binding OpenLibraryCommand}" Padding="14,7" Margin="0,0,8,6" />
+            <Button Content="Settings" Command="{Binding SettingsCommand}" Padding="14,7" Margin="0,0,8,6" />
+            <Button Content="Checklist" Command="{Binding ChecklistCommand}" Padding="14,7" Margin="0,0,0,6" />
+        </WrapPanel>
+
+        <!-- Songs finished during this run -->
+        <DockPanel Grid.Row="7" Margin="0,14,0,0">
+            <TextBlock DockPanel.Dock="Top" Text="Songs" FontWeight="SemiBold" Margin="0,0,0,6" />
+            <Grid>
+                <ListBox x:Name="SongList" ItemsSource="{Binding Songs}" HorizontalContentAlignment="Stretch"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" MouseDoubleClick="OnSongDoubleClick">
+                    <ListBox.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Play"
+                                      Command="{Binding PlacementTarget.DataContext.PlayCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                            <MenuItem Header="Show in folder"
+                                      Command="{Binding PlacementTarget.DataContext.ShowInFolderCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                        </ContextMenu>
+                    </ListBox.ContextMenu>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type local:SongItem}">
+                            <Grid Margin="0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Background="{Binding MarkBrush}" CornerRadius="4" Padding="6,2" MinWidth="82"
+                                        VerticalAlignment="Top" Margin="0,2,12,0">
+                                    <TextBlock Text="{Binding MarkText}" Foreground="White" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding ArtistLine}" TextTrimming="CharacterEllipsis" Opacity="0.85">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ArtistLine}" Value="">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.68" TextWrapping="Wrap" Margin="0,1,0,0" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="{Binding Length}" Margin="12,0,2,0" Opacity="0.85" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Text="Each song appears here once it has been cut and saved, a couple of seconds after it ends."
+                           Style="{StaticResource Caption}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="360"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                    <TextBlock.Visibility>
+                        <Binding Path="Songs.Count">
+                            <Binding.Converter>
+                                <local:ZeroToVisibleConverter />
+                            </Binding.Converter>
+                        </Binding>
+                    </TextBlock.Visibility>
+                </TextBlock>
+            </Grid>
+        </DockPanel>
+
+        <TextBlock Grid.Row="8" Style="{StaticResource Caption}" Margin="0,10,0,0" TextTrimming="CharacterEllipsis">
+            <Run Text="Quality:" />
+            <Run Text="{Binding QualityText, Mode=OneWay}" />
+            <Run Text="    Library:" />
+            <Run Text="{Binding LibraryFolder, Mode=OneWay}" />
+        </TextBlock>
+    </Grid>
+</Window>
