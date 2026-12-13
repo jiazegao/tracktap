@@ -61,7 +61,7 @@ The folder then holds `TrackTap.exe`, the native libraries it needs, this README
 2. **Leave Track names on Automatic,** unless the line under the lists says the app isn't reporting tracks (see "Track names" below).
 3. Press **Start recording**, then play something in the app.
 
-- The window shows the track playing now, a level meter, and each song once it has been cut and saved, a couple of seconds after it ends. Double-click a saved song to play it, or right-click it to show it in its folder.
+- The window shows the track playing now, a level meter, and each song once it has been cut and saved, a couple of seconds after it ends. Double-click a saved song to play it. Right-click it to show it in its folder or to delete it: **Delete** (or the Delete key) asks first, then moves the MP3 to the Recycle Bin.
 - Closing the window keeps TrackTap running, and recording, in the system tray. Double-click the tray icon to bring the window back.
 - To quit, right-click the tray icon and choose **Exit**. If a recording is running, it asks first, then saves the last songs.
 - TrackTap records only the app you chose. Other apps' sounds, and Windows' own, aren't in the recording.

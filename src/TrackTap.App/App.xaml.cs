@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using TrackTap.Core.Hosting;
 using Microsoft.Win32;
@@ -287,6 +288,8 @@ public partial class App : Application, IShell
             : MessageBox.Show(text, title, MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
         return result == MessageBoxResult.OK;
     }
+
+    public nint MainWindowHandle => _window is null ? 0 : new WindowInteropHelper(_window).Handle;
 
     /// <summary>Over the main window when it is showing, otherwise in the middle of the screen.</summary>
     private void Place(Window window)

@@ -160,7 +160,7 @@
             <TextBlock DockPanel.Dock="Top" Text="Songs" FontWeight="SemiBold" Margin="0,0,0,6" />
             <Grid>
                 <ListBox x:Name="SongList" ItemsSource="{Binding Songs}" HorizontalContentAlignment="Stretch"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" MouseDoubleClick="OnSongDoubleClick">
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" MouseDoubleClick="OnSongDoubleClick" KeyDown="OnSongKeyDown">
                     <ListBox.ContextMenu>
                         <ContextMenu>
                             <MenuItem Header="Play"
@@ -168,6 +168,10 @@
                                       CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                             <MenuItem Header="Show in folder"
                                       Command="{Binding PlacementTarget.DataContext.ShowInFolderCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                            <Separator />
+                            <MenuItem Header="Delete" InputGestureText="Del"
+                                      Command="{Binding PlacementTarget.DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                       CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                         </ContextMenu>
                     </ListBox.ContextMenu>

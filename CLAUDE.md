@@ -63,7 +63,7 @@ Run from the repo root. Generated audio and logs go to `artifacts/`, which Git i
   - `--start` starts recording (after the checklist, the first time; it needs an app to have been chosen);
   - `--exit` asks the running copy to save and exit;
   - `--data-dir <folder>` keeps its settings, logs, recordings and library under one folder, for tests;
-  - `--snapshot <folder>` renders each window with sample data to PNG, presses the windows' closing buttons (`checks.txt`; exit code 1 if one fails), and exits;
+  - `--snapshot <folder>` renders each window with sample data to PNG, presses the windows' closing buttons and the song list's Delete (`checks.txt`; exit code 1 if one fails), and exits;
   - `--check <report.txt>` runs the self-check and exits with 0 if it passed;
   - `--install` and `--uninstall` (with `--quiet`, no questions) install or remove the published build. A published build run without options offers to install itself.
   - It keeps settings in `%AppData%\TrackTap`, and logs, recordings and the lookup cache in `%LocalAppData%\TrackTap`. The library defaults to `Music\TrackTap`. Installed, it lives in `%LocalAppData%\Programs\TrackTap`.

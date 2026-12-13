@@ -13,9 +13,9 @@ namespace TrackTap.App;
 
 /// <summary>
 /// --snapshot: renders each window, filled with sample data, to a PNG (docs/architecture.md, "Tests"), then presses
-/// each window's closing buttons and writes whether they worked to checks.txt. The windows are shown off-screen,
-/// outside the taskbar, so the layout and the buttons can be checked without anyone at the screen. Nothing is recorded
-/// and no settings are written. The exit code is 1 if a button check failed.
+/// each window's closing buttons and the song list's Delete, and writes whether they worked to checks.txt. The windows
+/// are shown off-screen, outside the taskbar, so the layout and the buttons can be checked without anyone at the
+/// screen. Nothing is recorded, deleted or saved. The exit code is 1 if a check failed.
 /// </summary>
 internal static class Snapshot
 {
@@ -63,6 +63,9 @@ internal static class Snapshot
         Render(new MainWindow { DataContext = interrupted }, Path.Combine(folder, "main-interrupted.png"));
 
         var checks = CheckButtons(settings);
+        var menuModel = new MainViewModel(paths, settings, log, Dispatcher.CurrentDispatcher);
+        menuModel.LoadDemo(DemoCover());
+        checks.AddRange(CheckSongMenu(menuModel));
         File.WriteAllLines(Path.Combine(folder, "checks.txt"), checks.Select(c => $"{(c.Passed ? "pass" : "FAIL")}  {c.What}"));
         return checks.All(c => c.Passed) ? 0 : 1;
     }
@@ -88,6 +91,51 @@ internal static class Snapshot
 
         closed = Closes(new SettingsWindow(new SettingsViewModel(settings, recording: false), _ => saved = true), "Save");
         checks.Add(("The settings' Save button saves and closes them", closed && saved));
+        return checks;
+    }
+
+    /// <summary>
+    /// Checks the song list's right-click menu without opening it: the menu is pointed at the list, as a right-click
+    /// does, and its Delete item is pressed the way a click does. The sample songs' files don't exist, so Delete only
+    /// takes the row off the list and nothing on the disk is touched; with no shell to ask, a song whose file did exist
+    /// would be left alone.
+    /// </summary>
+    private static List<(string What, bool Passed)> CheckSongMenu(MainViewModel model)
+    {
+        var checks = new List<(string, bool)>();
+        var window = new MainWindow { DataContext = model };
+        ShowOffScreen(window);
+        try
+        {
+            var list = window.SongList;
+            var menu = list.ContextMenu;
+            menu.PlacementTarget = list;
+            var headers = menu.Items.OfType<MenuItem>().Select(m => m.Header as string).ToList();
+            checks.Add(("The song menu has Play, Show in folder and Delete", headers.SequenceEqual(["Play", "Show in folder", "Delete"])));
+            var delete = menu.Items.OfType<MenuItem>().First(m => m.Header as string == "Delete");
+
+            var notKept = model.Songs.First(s => !s.CanOpen);
+            list.SelectedItem = notKept;
+            window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+            checks.Add(("Delete is off for a song with no file", !delete.IsEnabled));
+
+            var withFile = model.Songs.First(s => s.CanOpen);
+            list.SelectedItem = withFile;
+            window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+            bool gone = false;
+            if (delete.IsEnabled && !File.Exists(withFile.Path))
+            {
+                int before = model.Songs.Count;
+                ((IInvokeProvider)new MenuItemAutomationPeer(delete).GetPattern(PatternInterface.Invoke)).Invoke();
+                window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                gone = model.Songs.Count == before - 1 && !model.Songs.Contains(withFile);
+            }
+            checks.Add(("Delete takes a song whose file is gone off the list", gone));
+        }
+        finally
+        {
+            window.Close();
+        }
         return checks;
     }
 

@@ -35,8 +35,11 @@ public interface IShell
 
     void ShowMessage(string title, string text, bool warning);
 
-    /// <summary>Asks before something that can't be undone; true for OK.</summary>
+    /// <summary>Asks before something that deletes or can't be undone; true for OK.</summary>
     bool Confirm(string title, string text);
+
+    /// <summary>The main window's handle, for a question Windows itself asks; 0 if it has none.</summary>
+    nint MainWindowHandle { get; }
 }
 
 public enum RunState
@@ -119,6 +122,7 @@ public sealed class MainViewModel : ObservableObject
         ChecklistCommand = new RelayCommand(() => _shell?.ShowChecklist(startAfter: false));
         PlayCommand = new RelayCommand(p => Open(p as SongItem, select: false), p => p is SongItem { CanOpen: true });
         ShowInFolderCommand = new RelayCommand(p => Open(p as SongItem, select: true), p => p is SongItem { CanOpen: true });
+        DeleteCommand = new RelayCommand(p => Delete(p as SongItem), p => p is SongItem { CanOpen: true });
         RecoverCommand = new RelayCommand(() => _ = RecoverAsync(), () => CanRecover);
         DiscardRecoveryCommand = new RelayCommand(() => _ = DiscardRecoveryAsync(), () => CanRecover);
         DismissRecoveryCommand = new RelayCommand(() => SetRecovery("", finished: false));
@@ -138,6 +142,7 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand ChecklistCommand { get; }
     public RelayCommand PlayCommand { get; }
     public RelayCommand ShowInFolderCommand { get; }
+    public RelayCommand DeleteCommand { get; }
     public RelayCommand RecoverCommand { get; }
     public RelayCommand DiscardRecoveryCommand { get; }
     public RelayCommand DismissRecoveryCommand { get; }
@@ -591,9 +596,9 @@ public sealed class MainViewModel : ObservableObject
 
     private void OnSongSaved(ExportResult result, bool recovered)
     {
-        var item = new SongItem(result);
+        var item = new SongItem(result) { CountsAsSaved = result.Outcome == ExportOutcome.Written && !recovered };
         Songs.Insert(0, item);
-        if (result.Outcome == ExportOutcome.Written && !recovered) _songsSaved++;
+        if (item.CountsAsSaved) _songsSaved++;
         UpdateSongsText();
         if (result.Outcome == ExportOutcome.Failed) _shell?.Notify("A song couldn't be saved", $"{item.Title}: {result.Detail}", warning: true);
     }
@@ -999,6 +1004,36 @@ public sealed class MainViewModel : ObservableObject
         catch (System.ComponentModel.Win32Exception ex)
         {
             _shell?.ShowMessage("Couldn't open the song", ex.Message, warning: true);
+        }
+    }
+
+    /// <summary>
+    /// Moves a saved song's MP3 to the Recycle Bin, after asking, and takes it off the list. If the file is already gone,
+    /// moved or deleted outside TrackTap, only the row goes. Nothing else changes: the session's songs.jsonl still lists
+    /// the song, so recovering its recording won't save it again.
+    /// </summary>
+    private void Delete(SongItem? item)
+    {
+        if (item?.Path is not { } path) return;
+        if (File.Exists(path))
+        {
+            if (_shell is null || !_shell.Confirm("Delete song", $"Move \"{item.Title}\" to the Recycle Bin?\n\n{path}")) return;
+            try
+            {
+                if (!RecycleBin.Send(path, _shell.MainWindowHandle)) return;
+            }
+            catch (IOException ex)
+            {
+                _shell.ShowMessage("Couldn't delete the song", ex.Message, warning: true);
+                return;
+            }
+            _log.Write($"Song #{item.Number} deleted: {path}");
+        }
+        Songs.Remove(item);
+        if (item.CountsAsSaved && _songsSaved > 0)
+        {
+            _songsSaved--;
+            UpdateSongsText();
         }
     }
 

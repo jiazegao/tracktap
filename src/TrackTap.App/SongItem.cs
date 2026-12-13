@@ -58,6 +58,9 @@ public sealed class SongItem
 
     public bool CanOpen => Path is not null;
 
+    /// <summary>Counted in the window's "N songs saved": written during the current recording, not recovered.</summary>
+    public bool CountsAsSaved { get; init; }
+
     private static string Line(string artist, string album) =>
         album.Length > 0 && artist.Length > 0 ? $"{artist}{TrackInfo.Separator}{album}" : artist.Length > 0 ? artist : album;
 
