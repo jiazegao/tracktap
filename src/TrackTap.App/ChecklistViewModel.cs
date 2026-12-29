@@ -66,22 +66,25 @@ public sealed class ChecklistRow(ChecklistItem item) : ObservableObject
 public sealed class ChecklistViewModel : ObservableObject, IDisposable
 {
     private readonly DispatcherTimer? _timer;
-    private readonly string _targetApp;
     private readonly string _targetName;
-    private SystemTargetScanner? _scanner;
+    private readonly SystemTargetScanner _scanner;
+    private readonly RetryLog _measureLog;
     private bool _measuring;
     private bool _disposed;
 
     /// <param name="targetApp">The chosen app's executable, or "" when none is chosen yet.</param>
     /// <param name="targetName">Its name for people.</param>
-    public ChecklistViewModel(bool startAfter, string targetApp, string targetName, bool measure = true)
+    /// <param name="log">Where a measurement that fails is noted.</param>
+    public ChecklistViewModel(bool startAfter, string targetApp, string targetName, bool measure = true, FileLog? log = null)
     {
         StartAfter = startAfter;
-        _targetApp = targetApp.Trim();
-        _targetName = _targetApp.Length == 0 ? "" : targetName;
+        targetApp = targetApp.Trim();
+        _targetName = targetApp.Length == 0 ? "" : targetName;
+        _scanner = new SystemTargetScanner(targetApp);
+        _measureLog = new RetryLog(log, "Measuring for the checklist");
         foreach (var item in Checklist.Items) Rows.Add(new ChecklistRow(item));
-        if (_targetApp.Length == 0) Apply(new ChecklistMeasurement(false, null));
-        if (!measure || _targetApp.Length == 0) return;
+        if (targetApp.Length == 0) Apply(new ChecklistMeasurement(false, null));
+        if (!measure || targetApp.Length == 0) return;
         _timer = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (_, _) => _ = MeasureAsync(), Dispatcher.CurrentDispatcher);
         _timer.Start();
         _ = MeasureAsync();
@@ -107,16 +110,14 @@ public sealed class ChecklistViewModel : ObservableObject, IDisposable
         _measuring = true;
         try
         {
-            var measurement = await Task.Run(() =>
-            {
-                _scanner ??= new SystemTargetScanner(_targetApp);
-                return Checklist.Measure(_scanner);
-            });
+            var measurement = await Task.Run(() => Checklist.Measure(_scanner));
             if (!_disposed) Apply(measurement);
+            _measureLog.Worked();
         }
-        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception ex)
         {
-            // The next tick tries again.
+            // Nothing awaits a measurement, so nothing may escape it. The next tick tries again.
+            _measureLog.Failed(ex);
         }
         finally
         {
@@ -128,9 +129,5 @@ public sealed class ChecklistViewModel : ObservableObject, IDisposable
     {
         _disposed = true;
         _timer?.Stop();
-        var scanner = _scanner;
-        _scanner = null;
-        // The scanner's COM objects belong to the thread pool's apartment, so it is released there.
-        if (scanner is not null) _ = Task.Run(scanner.Dispose);
     }
 }

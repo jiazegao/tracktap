@@ -261,7 +261,7 @@ public partial class App : Application, IShell
             _checklistWindow.Activate();
             return;
         }
-        var model = new ChecklistViewModel(startAfter, _model.Settings.TargetApp, _model.Settings.TargetName);
+        var model = new ChecklistViewModel(startAfter, _model.Settings.TargetApp, _model.Settings.TargetName, log: _log);
         _checklistWindow = new ChecklistWindow(model, startAfter ? () =>
         {
             _model.MarkChecklistDone(true);

@@ -70,7 +70,8 @@ public sealed class MainViewModel : ObservableObject
     private readonly DispatcherTimer _meterTimer;
     private readonly DispatcherTimer _statusTimer;
     private readonly DispatcherTimer _choicesTimer;
-    private AudioAppScanner? _appScanner;
+    private readonly AudioAppScanner _appScanner = new();
+    private readonly RetryLog _choicesLog;
     private bool _refreshingChoices;
     private bool _syncingChoices;
     private IReadOnlyList<AudioApp> _audioApps = [];
@@ -111,6 +112,7 @@ public sealed class MainViewModel : ObservableObject
     {
         _paths = paths;
         _log = log;
+        _choicesLog = new RetryLog(log, "Reading the app list");
         _dispatcher = dispatcher;
         Settings = settings;
         _meterTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(33), DispatcherPriority.Render, (_, _) => UpdateMeter(), dispatcher) { IsEnabled = false };
@@ -830,8 +832,7 @@ public sealed class MainViewModel : ObservableObject
         {
             var (apps, sessions) = await Task.Run(async () =>
             {
-                // Core Audio objects stay off the UI thread; the scanner's belong to the thread pool's apartment.
-                _appScanner ??= new AudioAppScanner();
+                // Core Audio stays off the UI thread: the scan needs an MTA thread, and the pool's are.
                 var audioApps = _appScanner.Scan();
                 var named = new List<(MediaSessionInfo, string)>();
                 try
@@ -845,10 +846,12 @@ public sealed class MainViewModel : ObservableObject
                 return (audioApps, named);
             });
             if (_state == RunState.Idle) ApplyChoices(apps, sessions);
+            _choicesLog.Worked();
         }
-        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception ex)
         {
-            // The next tick tries again.
+            // Nothing awaits a refresh, so nothing may escape it. The next tick tries again.
+            _choicesLog.Failed(ex);
         }
         finally
         {

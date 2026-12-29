@@ -11,7 +11,7 @@ namespace TrackTap.Core.Locator;
 /// process, so the target is the executable that owns the audio session.
 /// </summary>
 /// <remarks>Call from MTA threads only (the thread pool is MTA); see <see cref="AudioSessionScanner"/>.</remarks>
-public sealed class SystemTargetScanner : ITargetScanner, IDisposable
+public sealed class SystemTargetScanner : ITargetScanner
 {
     private readonly string _processName;
     private readonly Func<int, bool>? _candidateFilter;
@@ -54,21 +54,18 @@ public sealed class SystemTargetScanner : ITargetScanner, IDisposable
         if (candidates.Count == 0) return TargetScan.Empty;
         return new TargetScan(candidates, _sessions.Scan(candidates.Select(c => c.ProcessId).ToHashSet()));
     }
-
-    public void Dispose() => _sessions.Dispose();
 }
 
 /// <summary>
 /// Reads the render audio sessions on every active output device, through IAudioSessionManager2.
 /// </summary>
 /// <remarks>
-/// Call from MTA threads only (the thread pool is MTA): the device enumerator is kept between scans. Every other
-/// COM object is released as soon as it's used, so scanning once a second holds no handles.
+/// Call from MTA threads only (the thread pool is MTA). Every COM object is released as soon as it's used and none is
+/// kept between scans, so scanning once a second holds no handles, and a scan that fails can't break the next one.
 /// </remarks>
-public sealed class AudioSessionScanner : IDisposable
+public sealed class AudioSessionScanner
 {
     private readonly Dictionary<string, string> _deviceNames = new(StringComparer.Ordinal);
-    private IMMDeviceEnumerator? _enumerator;
 
     /// <summary>The sessions of the given processes, or of every process when <paramref name="processIds"/> is null.</summary>
     public List<AudioSessionInfo> Scan(HashSet<int>? processIds = null) => ScanSessions(processIds);
@@ -76,10 +73,12 @@ public sealed class AudioSessionScanner : IDisposable
     private List<AudioSessionInfo> ScanSessions(HashSet<int>? processIds)
     {
         var result = new List<AudioSessionInfo>();
-        _enumerator ??= (IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
-        Marshal.ThrowExceptionForHR(_enumerator.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, out var devices));
+        // Shared with every other scan in the process (see Release), so it is made for each one: that costs 2 µs.
+        var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
+        IMMDeviceCollection? devices = null;
         try
         {
+            Marshal.ThrowExceptionForHR(enumerator.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, out devices));
             Marshal.ThrowExceptionForHR(devices.GetCount(out uint count));
             for (uint i = 0; i < count; i++)
             {
@@ -142,6 +141,7 @@ public sealed class AudioSessionScanner : IDisposable
         finally
         {
             Release(devices);
+            Release(enumerator);
         }
         return result;
     }
@@ -224,14 +224,12 @@ public sealed class AudioSessionScanner : IDisposable
         }
     }
 
+    /// <summary>
+    /// Gives back this scan's own reference, and no more. Windows has one device enumerator per process, and .NET one
+    /// wrapper for it, so scanners share it; FinalReleaseComObject would take it from the others, for good.
+    /// </summary>
     private static void Release(object? comObject)
     {
-        if (comObject is not null && Marshal.IsComObject(comObject)) Marshal.FinalReleaseComObject(comObject);
-    }
-
-    public void Dispose()
-    {
-        Release(_enumerator);
-        _enumerator = null;
+        if (comObject is not null && Marshal.IsComObject(comObject)) Marshal.ReleaseComObject(comObject);
     }
 }

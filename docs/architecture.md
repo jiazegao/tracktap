@@ -66,6 +66,10 @@ RecordingRun (one recording, Start to Stop)
 - The executable that owns the audio session isn't always the one that shows the window. Some apps play through a helper process, and that helper is what the list shows and what is recorded.
 - The app refreshes the list every 2 s while its window shows and nothing is being recorded.
 - **Own interop, not NAudio.** NAudio's `AudioSessionManager` registers a session notification on every refresh and leaves its COM objects to the finalizer. The scanner declares the few Core Audio interfaces it needs and releases each object straight after use: 2,000 scans, no handle growth. `TrackTap.Cli locate --repeat 2000` checks that.
+- **Nothing is kept between scans.** Windows has one device enumerator per process, and .NET gives everyone who asks for it the same wrapper: the app list, the checklist and the recorder share it.
+  - So a scan makes it, uses it and gives back only its own reference, with `ReleaseComObject`. `FinalReleaseComObject` would take it from the others for good.
+  - Up to 0.6.3, each scanner kept the enumerator and released it that way when it was done. After a recording ended or the checklist closed, the app list no longer updated. A recording in progress no longer noticed its app restarting.
+  - The two lists and the checklist try again at their next tick after any failure. The log notes a failure once, not at every try.
 
 ### Process locator
 
@@ -419,7 +423,7 @@ dotnet publish src/TrackTap.App -c Release -r win-x64 -o artifacts/publish/Track
 
 ## Tests
 
-- **Unit tests** (`tests/TrackTap.Tests`, xUnit) cover everything that doesn't need a sound card: the controller with a fake scanner and fake streams, the writer and reader, the interpreter and segmenter on synthetic recordings, the encoder, tagger, naming, lookup (against a fake service), settings, recovery and the installer.
+- **Unit tests** (`tests/TrackTap.Tests`, xUnit) cover everything that doesn't need a sound card: the session scan against Windows' own audio API, the controller with a fake scanner and fake streams, the writer and reader, the interpreter and segmenter on synthetic recordings, the encoder, tagger, naming, lookup (against a fake service), settings, recovery and the installer.
 - **The installer's tests** use a temporary folder and a throwaway `HKCU\Software\TrackTap-Tests` key, which they delete.
 - **`TrackTap.Cli selftest`** plays test-album tracks from a child process into an output device, records it, and compares the recording with the source sample by sample. A virtual audio cable keeps it silent.
 - **`TrackTap.Cli split --manifest`** checks a recorded session's cuts against the test album's real boundaries (±50 ms).

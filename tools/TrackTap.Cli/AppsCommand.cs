@@ -12,8 +12,7 @@ public static class AppsCommand
     public static int Run(Args a)
     {
         var log = new Tee(null);
-        using var scanner = new AudioAppScanner();
-        var apps = scanner.Scan();
+        var apps = new AudioAppScanner().Scan();
         List<MediaSessionInfo> sessions;
         try
         {

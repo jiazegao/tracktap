@@ -26,7 +26,7 @@ public sealed record ExecutableFacts(string FileName, string? ImagePath, string?
 
 /// <summary>Lists the apps that have audio sessions (docs/architecture.md, "Choosing the app").</summary>
 /// <remarks>Call from MTA threads only (the thread pool is MTA), never a UI thread.</remarks>
-public sealed class AudioAppScanner : IDisposable
+public sealed class AudioAppScanner
 {
     private readonly AudioSessionScanner _sessions = new();
     private readonly Dictionary<string, ExecutableFacts> _byPath = new(StringComparer.OrdinalIgnoreCase);
@@ -138,6 +138,4 @@ public sealed class AudioAppScanner : IDisposable
         }
         return null;
     }
-
-    public void Dispose() => _sessions.Dispose();
 }

@@ -13,10 +13,10 @@ public static class LocateCommand
     {
         string process = a.Require("process");
         int repeat = Math.Max(1, a.GetInt("repeat", 1));
-        using var scanner = new SystemTargetScanner(process);
+        var scanner = new SystemTargetScanner(process);
         var log = new Tee(null);
 
-        var scan = scanner.Scan(); // the first scan also creates the device enumerator
+        var scan = scanner.Scan(); // the first scan also loads Windows' audio API
         Print(scan, log);
         if (repeat == 1) return 0;
 

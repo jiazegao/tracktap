@@ -82,3 +82,26 @@ public sealed class FileLog : IDisposable
         }
     }
 }
+
+/// <summary>
+/// Logs how a job goes that is tried again every few seconds: a failure once rather than at every try, again if it
+/// changes, and the first success after it.
+/// </summary>
+/// <param name="job">What is tried, as the start of a sentence: "Reading the app list".</param>
+public sealed class RetryLog(FileLog? log, string job)
+{
+    private string? _failure;
+
+    public void Failed(Exception ex)
+    {
+        string failure = $"{ex.GetType().Name}: {ex.Message}";
+        if (failure != _failure) log?.Write($"{job} failed; it is tried again. {ex}");
+        _failure = failure;
+    }
+
+    public void Worked()
+    {
+        if (_failure is not null) log?.Write($"{job} works again");
+        _failure = null;
+    }
+}

@@ -105,7 +105,6 @@ public sealed class RecordingSession : IDisposable
 {
     private readonly RecordingOptions _options;
     private readonly ITargetScanner _scanner;
-    private readonly bool _ownsScanner;
     private readonly ICaptureStreamFactory _streamFactory;
     private readonly SilenceWatchdog _watchdog;
     private readonly object _gate = new();
@@ -141,15 +140,14 @@ public sealed class RecordingSession : IDisposable
     private bool _spaceCheckWarned;
 
     public RecordingSession(RecordingOptions options)
-        : this(options, new SystemTargetScanner(options.TargetProcessName, options.CandidateFilter), new ProcessLoopbackStreamFactory(), ownsScanner: true)
+        : this(options, new SystemTargetScanner(options.TargetProcessName, options.CandidateFilter), new ProcessLoopbackStreamFactory())
     {
     }
 
-    internal RecordingSession(RecordingOptions options, ITargetScanner scanner, ICaptureStreamFactory streamFactory, bool ownsScanner = false)
+    internal RecordingSession(RecordingOptions options, ITargetScanner scanner, ICaptureStreamFactory streamFactory)
     {
         _options = options;
         _scanner = scanner;
-        _ownsScanner = ownsScanner;
         _streamFactory = streamFactory;
         _watchdog = new SilenceWatchdog(options.WatchdogTicks);
         _stallTimeoutHns = Math.Max(0, options.StallTimeout.Ticks); // TimeSpan ticks are 100 ns, like hns
@@ -290,7 +288,6 @@ public sealed class RecordingSession : IDisposable
             _manifest.Save(Path.Combine(Directory, SessionManifest.FileName));
 
             if (_previousGcMode is { } mode) GCSettings.LatencyMode = mode;
-            if (_ownsScanner && _scanner is IDisposable disposable) disposable.Dispose();
             SetState(RecorderState.Stopped, null);
             return _manifest;
         }

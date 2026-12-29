@@ -77,12 +77,10 @@ public static class SelfCheck
 
         Check(results, "Audio sessions", () =>
         {
-            int apps;
-            using (var appScanner = new AudioAppScanner()) apps = appScanner.Scan().Count;
+            int apps = new AudioAppScanner().Scan().Count;
             string found = $"{apps} app{(apps == 1 ? " has" : "s have")} audio sessions now";
             if (!settings.HasTarget) return $"{found}; no app is chosen to record yet";
-            using var scanner = new SystemTargetScanner(settings.TargetApp);
-            var scan = scanner.Scan();
+            var scan = new SystemTargetScanner(settings.TargetApp).Scan();
             if (TargetSelector.Choose(scan, null) is not { } candidate) return $"{found}; {settings.TargetName} isn't running";
             var target = TargetSelector.Describe(scan, candidate);
             return $"{found}; {target.ProcessName} PID {target.ProcessId}" +

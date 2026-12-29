@@ -395,6 +395,29 @@ public class FileLogTests
 
         Assert.Equal(200, File.ReadAllLines(Directory.GetFiles(dir.Path).Single()).Length);
     }
+
+    [Fact]
+    public void AFailureThatRepeatsIsLoggedOnceUntilItChangesOrEnds()
+    {
+        using var dir = new TempDir();
+        using (var log = new FileLog(dir.Path, () => new DateTime(2026, 12, 28, 18, 0, 0)))
+        {
+            var retry = new RetryLog(log, "Reading the list");
+            retry.Worked(); // nothing has failed, so there is nothing to say
+            for (int i = 0; i < 5; i++) retry.Failed(new InvalidOperationException("the first problem"));
+            retry.Failed(new IOException("another one"));
+            retry.Worked();
+            retry.Worked();
+            retry.Failed(new InvalidOperationException("the first problem"));
+        }
+
+        var lines = File.ReadAllLines(Path.Combine(dir.Path, "app-20261228.log")).Select(l => l["18:00:00.000  ".Length..]).ToList();
+        Assert.Collection(lines,
+            l => Assert.StartsWith("Reading the list failed; it is tried again. System.InvalidOperationException: the first problem", l),
+            l => Assert.StartsWith("Reading the list failed; it is tried again. System.IO.IOException: another one", l),
+            l => Assert.Equal("Reading the list works again", l),
+            l => Assert.StartsWith("Reading the list failed; it is tried again. System.InvalidOperationException: the first problem", l));
+    }
 }
 
 public class SongTextTests
