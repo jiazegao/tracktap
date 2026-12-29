@@ -8,8 +8,8 @@ namespace TrackTap.Cli;
 public sealed class ExportArgs
 {
     public const string Usage =
-        "[--library dir] [--preset standard | --bitrate 128 | --vbr [5]] [--quality 2] [--incomplete keep|discard] [--min-incomplete 0]\n" +
-        "                        [--untitled keep|discard]\n" +
+        "[--library dir] [--preset standard | --bitrate 128 | --vbr [5]] [--quality 2] [--quieter 0]\n" +
+        "                        [--incomplete keep|discard] [--min-incomplete 0] [--untitled keep|discard]\n" +
         "                        [--flat | --template t] [--incomplete-template t]\n" +
         "                        [--lookup [--country us,cn] [--lookup-cache dir]]";
 
@@ -31,7 +31,7 @@ public sealed class ExportArgs
 
     /// <summary>
     /// The encoder settings: --preset (see the presets command), or --bitrate for a constant bitrate, or --vbr for a
-    /// VBR level; 128 kbps constant if none is given. --quality is LAME's -q.
+    /// VBR level; 128 kbps constant if none is given. --quality is LAME's -q; --quieter lowers the volume by that many dB.
     /// </summary>
     public static Mp3Settings EncoderFrom(Args a)
     {
@@ -50,7 +50,8 @@ public sealed class ExportArgs
         {
             encoder = vbr ? Mp3Settings.Vbr(a.GetInt("vbr", 5)) : Mp3Settings.Cbr(a.GetInt("bitrate", 128));
         }
-        encoder = encoder with { Quality = a.GetInt("quality", 2) };
+        if (a.Flag("quieter")) throw new ArgException($"--quieter needs a number of dB, 0 to {Mp3Settings.MaxQuieterDb}");
+        encoder = encoder with { Quality = a.GetInt("quality", 2), QuieterDb = a.GetInt("quieter", 0) };
         try
         {
             encoder.Validate();
@@ -64,7 +65,7 @@ public sealed class ExportArgs
 
     /// <summary>"High: VBR -V 2, about 190 kbps", or "custom: 160 kbps constant".</summary>
     public static string Name(Mp3Settings encoder) =>
-        Mp3Presets.Matching(encoder) is { } preset ? preset.Label : $"custom: {encoder.Describe()}{(encoder.Quality == 2 ? "" : $", -q {encoder.Quality}")}";
+        Mp3Presets.Matching(encoder) is { } preset ? $"{preset.Name}: {encoder.Describe()}" : $"custom: {encoder.Describe()}{(encoder.Quality == 2 ? "" : $", -q {encoder.Quality}")}";
 
     /// <param name="untitledName">What recordings without a track are named after: the recorded app's name.</param>
     public static ExportArgs From(Args a, string defaultLibrary, string? logPath, string? untitledName = null, Func<long, DateTimeOffset>? timeOf = null)

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.WindowsRuntime;
 using System.Text;
 using TrackTap.Core.Capture;
@@ -29,6 +30,42 @@ internal static class Signal
         using var file = File.Create(path);
         return Mp3Encoder.Encode(new MemoryAudioSource(Tone(frames)), [new FrameRange(0, frames)], file, settings ?? Mp3Settings.Default);
     }
+}
+
+/// <summary>Decodes an MP3 with the decoder in LAME's own DLL, to measure how loud it came out.</summary>
+internal static class Mp3Decoder
+{
+    private const string Library = "libmp3lame.64.dll";
+
+    /// <summary>The left channel's RMS level in dB (0 = full scale), over the middle half of the file, clear of its start and end.</summary>
+    public static double LeftLevelDb(byte[] mp3)
+    {
+        var samples = new List<short>();
+        short[] left = new short[16 * 1152], right = new short[16 * 1152];
+        IntPtr decoder = hip_decode_init();
+        // The decoder wants the file in small pieces: each call takes one and returns the samples it can decode by then.
+        foreach (byte[] piece in mp3.Chunk(1024))
+        {
+            int count = hip_decode(decoder, piece, (nuint)piece.Length, left, right);
+            Assert.InRange(count, 0, left.Length);
+            samples.AddRange(left.AsSpan(0, count));
+        }
+        hip_decode_exit(decoder);
+        Assert.True(samples.Count > 4 * 1152, $"Only {samples.Count} samples were decoded.");
+        var middle = CollectionsMarshal.AsSpan(samples).Slice(samples.Count / 4, samples.Count / 2);
+        double sum = 0;
+        foreach (short s in middle) sum += (double)s * s;
+        return 10 * Math.Log10(sum / middle.Length / (32768.0 * 32768.0));
+    }
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr hip_decode_init();
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    private static extern int hip_decode(IntPtr decoder, byte[] mp3, nuint length, [Out] short[] left, [Out] short[] right);
+
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    private static extern int hip_decode_exit(IntPtr decoder);
 }
 
 /// <summary>Pictures made with Windows' encoders, for the cover tests.</summary>

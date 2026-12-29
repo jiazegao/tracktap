@@ -47,6 +47,7 @@ public static unsafe class Mp3Encoder
         Check(LameNative.SetNumChannels(lame, CaptureFormat.Channels), "lame_set_num_channels");
         Check(LameNative.SetMode(lame, LameNative.JointStereo), "lame_set_mode");
         Check(LameNative.SetQuality(lame, settings.Quality), "lame_set_quality");
+        if (settings.QuieterDb > 0) Check(LameNative.SetScale(lame, (float)Math.Pow(10, -settings.QuieterDb / 20.0)), "lame_set_scale");
         if (settings.Mode == Mp3Mode.ConstantBitrate)
         {
             Check(LameNative.SetVbr(lame, LameNative.VbrOff), "lame_set_VBR");

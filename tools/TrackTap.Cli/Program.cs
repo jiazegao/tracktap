@@ -110,8 +110,9 @@ public static class Program
               lookup    --title <t> --artist-line "Artist — Album" [--seconds N] [--country us,cn] [--lookup-cache dir | --no-cache]
                         Tries the metadata lookup (Apple's iTunes Search API) on one track.
               presets   Lists the audio quality presets for --preset.
-              encode    --wav file.wav [--out file.mp3] [--preset name | --bitrate 128 | --vbr [5]]
-                        Encodes a WAV with the engine's encoder, for comparing with other encoders.
+              encode    --wav file.wav [--out file.mp3] [--preset name | --bitrate 128 | --vbr [5]] [--quieter 0]
+                        Encodes a WAV with the engine's encoder, for comparing with other encoders. --quieter
+                        lowers the volume by that many dB, 0 to 12.
               mp3check  (--songs songs.jsonl | --session dir) [--session dir]
                         Checks written MP3s: structure, LAME tag and exact length, tags read back, and (with FFmpeg
                         on PATH) the decoded audio against the session's: length, offset and level.

@@ -298,10 +298,8 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Where the songs go: the library folder, or the folder set for "All in one folder".</summary>
     public string LibraryFolder => Settings.SongsFolder;
 
-    /// <summary>"High (VBR -V 2, about 190 kbps)", or "Custom (160 kbps constant)".</summary>
-    public string QualityText => Mp3Presets.Matching(Settings.Mp3) is { } preset
-        ? $"{preset.Name} ({preset.Settings.Describe()})"
-        : $"Custom ({Settings.Mp3.Describe()})";
+    /// <summary>"High (VBR -V 2, about 190 kbps)", or "Custom (160 kbps constant, 6 dB quieter)".</summary>
+    public string QualityText => $"{Mp3Presets.Matching(Settings.Mp3)?.Name ?? "Custom"} ({Settings.Mp3.Describe()})";
 
     /// <summary>Saves new settings; they apply from the next recording.</summary>
     public void ApplySettings(RecorderSettings settings)

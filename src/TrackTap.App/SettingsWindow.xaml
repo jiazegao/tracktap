@@ -55,6 +55,11 @@
                 </StackPanel>
                 <TextBlock Text="{Binding QualitySize}" Style="{StaticResource Hint}" />
 
+                <TextBlock Text="Volume" Style="{StaticResource Heading}" />
+                <ComboBox ItemsSource="{Binding VolumeChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                          SelectedValue="{Binding QuieterDb}" HorizontalAlignment="Left" MinWidth="240" />
+                <TextBlock Style="{StaticResource Hint}" Text="Quieter songs leave room for players that add volume and make loud music sound harsh." />
+
                 <TextBlock Text="File names" Style="{StaticResource Heading}" />
                 <RadioButton Content="In artist and album folders" IsChecked="{Binding LayoutFolders}" GroupName="FileLayout" />
                 <DockPanel Margin="0,6,0,0">

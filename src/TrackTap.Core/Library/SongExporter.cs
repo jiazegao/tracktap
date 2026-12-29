@@ -351,6 +351,10 @@ public sealed class SongRecord
 
     public long? Bytes { get; set; }
     public string? Encoder { get; set; }
+
+    /// <summary>How much quieter than the recording the MP3 was made, in dB. Logs from before that was a setting don't have it.</summary>
+    public int? QuieterDb { get; set; }
+
     public double? Kbps { get; set; }
     public int? MpegFrames { get; set; }
     public int? EncoderDelay { get; set; }
@@ -380,6 +384,7 @@ public sealed class SongRecord
             File = r.RelativePath,
             Bytes = r.Mp3 is null || r.Path is null ? null : new FileInfo(r.Path).Length,
             Encoder = r.Mp3 is null ? null : $"LAME {Mp3Encoder.LameVersion}, {options.Encoder}",
+            QuieterDb = r.Mp3 is null ? null : options.Encoder.QuieterDb,
             Kbps = r.Mp3 is null ? null : Math.Round(r.Mp3.Kbps, 1),
             MpegFrames = r.Mp3?.MpegFrames,
             EncoderDelay = r.Mp3?.EncoderDelay,

@@ -48,6 +48,9 @@ public sealed class RecorderSettings
     /// <summary>For VBR: LAME's -V, 0 (best) to 9.</summary>
     public int VbrQuality { get; set; } = 5;
 
+    /// <summary>How much quieter than the recording the songs are saved, in whole dB from 0 to 12; 0 keeps the recorded level.</summary>
+    public int QuieterDb { get; set; }
+
     public string FileNameTemplate { get; set; } = PathTemplate.DefaultLibrary;
 
     /// <summary>
@@ -106,7 +109,8 @@ public sealed class RecorderSettings
 
     /// <summary>The encoder settings these choose.</summary>
     [JsonIgnore]
-    public Mp3Settings Mp3 => Encoding == Mp3Mode.VariableBitrate ? Mp3Settings.Vbr(VbrQuality) : Mp3Settings.Cbr(Bitrate);
+    public Mp3Settings Mp3 =>
+        (Encoding == Mp3Mode.VariableBitrate ? Mp3Settings.Vbr(VbrQuality) : Mp3Settings.Cbr(Bitrate)) with { QuieterDb = QuieterDb };
 
     /// <summary>The lookup's storefronts as codes: "us, cn" → ["us", "cn"].</summary>
     [JsonIgnore]

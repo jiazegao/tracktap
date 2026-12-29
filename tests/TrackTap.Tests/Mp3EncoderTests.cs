@@ -91,6 +91,37 @@ public class Mp3EncoderTests
         Assert.InRange(result.Bytes / 1e6, 0.95, 0.97);
         Assert.InRange(result.Kbps, 127.5, 128.5);
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    [InlineData(6)]
+    [InlineData(12)]
+    public void SongsComeOutAsMuchQuieterAsAsked(int quieterDb)
+    {
+        int frames = 44100 * 2 + 31;
+        const double amplitude = 0.9;
+        double recordedDb = 20 * Math.Log10(amplitude / Math.Sqrt(2));
+        foreach (var encoding in new[] { Mp3Settings.Cbr(320), Mp3Settings.Vbr(2) })
+        {
+            using var output = new MemoryStream();
+            Mp3Encoder.Encode(new MemoryAudioSource(Signal.Tone(frames, 1000, amplitude)), [new FrameRange(0, frames)], output, encoding with { QuieterDb = quieterDb });
+
+            Assert.Equal(recordedDb - quieterDb, Mp3Decoder.LeftLevelDb(output.ToArray()), 0.05);
+            // Only the volume changes: the song is still exactly as long as the recording.
+            Assert.Equal(frames, Mp3Info.Read(output.ToArray()).Samples);
+        }
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(13)]
+    public void RejectsVolumesOutsideTheRange(int quieterDb)
+    {
+        using var output = new MemoryStream();
+        Assert.Throws<ArgumentException>(() => Mp3Encoder.Encode(new MemoryAudioSource(Signal.Tone(100)), [new FrameRange(0, 100)], output,
+            Mp3Settings.Default with { QuieterDb = quieterDb }));
+    }
 }
 
 public class Mp3PresetsTests
@@ -115,6 +146,16 @@ public class Mp3PresetsTests
         Assert.Equal("standard", Mp3Presets.Matching(Mp3Settings.Cbr(128) with { VbrQuality = 2 })?.Id);
         Assert.Null(Mp3Presets.Matching(Mp3Settings.Cbr(160)));
         Assert.Null(Mp3Presets.Matching(Mp3Settings.Cbr(128) with { Quality = 0 }));
+    }
+
+    [Fact]
+    public void AnyPresetCanBeQuieterAndSaysSo()
+    {
+        var quieter = Mp3Settings.Cbr(320) with { QuieterDb = 6 };
+        Assert.Equal("maximum", Mp3Presets.Matching(quieter)?.Id);
+        Assert.Equal("320 kbps constant, 6 dB quieter", quieter.Describe());
+        Assert.Equal("CBR 320 kbps, -q 2, 6 dB quieter", quieter.ToString());
+        Assert.Equal("VBR -V 2, about 190 kbps, 3 dB quieter", (Mp3Settings.Vbr(2) with { QuieterDb = 3 }).Describe());
     }
 
     [Theory]

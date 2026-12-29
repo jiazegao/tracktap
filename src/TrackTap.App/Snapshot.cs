@@ -37,6 +37,7 @@ internal static class Snapshot
             window => ((SettingsWindow)window).Scroller.ScrollToEnd());
         var oneFolder = settings.Clone();
         oneFolder.Bitrate = 160;
+        oneFolder.QuieterDb = 6;
         oneFolder.FileNameTemplate = TrackTap.Core.Library.PathTemplate.FlatLibrary;
         Render(new SettingsWindow(new SettingsViewModel(oneFolder, recording: false)) { Height = 1250 }, Path.Combine(folder, "settings-one-folder.png"));
         var oneFolderElsewhere = oneFolder.Clone();

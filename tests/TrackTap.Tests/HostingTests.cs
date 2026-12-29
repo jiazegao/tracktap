@@ -28,6 +28,7 @@ public class RecorderSettingsTests : IDisposable
         Assert.Equal(_paths.DefaultLibraryDirectory, s.LibraryFolder);
         Assert.Equal(_paths.DefaultSessionsDirectory, s.RecordingsFolder);
         Assert.Equal(Mp3Settings.Cbr(128), s.Mp3);
+        Assert.Equal(0, s.QuieterDb);
         Assert.Equal(PathTemplate.DefaultLibrary, s.FileNameTemplate);
         Assert.True(s.KeepIncomplete);
         Assert.Equal(30, s.MinimumIncompleteSeconds);
@@ -54,6 +55,7 @@ public class RecorderSettingsTests : IDisposable
         var s = RecorderSettings.Defaults(_paths);
         s.Encoding = Mp3Mode.VariableBitrate;
         s.VbrQuality = 2;
+        s.QuieterDb = 6;
         s.KeepIncomplete = false;
         s.MinimumIncompleteSeconds = 12.5;
         s.LookupEnabled = true;
@@ -70,6 +72,7 @@ public class RecorderSettingsTests : IDisposable
         Assert.False(File.Exists(_paths.SettingsFile + ".tmp"));
         string json = File.ReadAllText(_paths.SettingsFile);
         Assert.Contains("\"encoding\": \"variableBitrate\"", json);
+        Assert.Contains("\"quieterDb\": 6", json);
         Assert.Contains("\"lookupCountries\": \"us, cn\"", json);
     }
 
@@ -90,7 +93,7 @@ public class RecorderSettingsTests : IDisposable
         var (s, problem) = RecorderSettings.Load(_paths);
 
         Assert.Null(problem);
-        Assert.Equal((192, true, true), (s.Bitrate, s.ChecklistDone, s.KeepIncomplete));
+        Assert.Equal((192, 0, true, true), (s.Bitrate, s.QuieterDb, s.ChecklistDone, s.KeepIncomplete));
         Assert.Equal(_paths.DefaultLibraryDirectory, s.LibraryFolder);
         Assert.Equal(PathTemplate.DefaultLibrary, s.FileNameTemplate);
     }
@@ -112,6 +115,7 @@ public class RecorderSettingsTests : IDisposable
     [Theory]
     [InlineData("bitrate")]
     [InlineData("vbr")]
+    [InlineData("volume")]
     [InlineData("template")]
     [InlineData("library")]
     [InlineData("minimum")]
@@ -123,6 +127,7 @@ public class RecorderSettingsTests : IDisposable
         {
             case "bitrate": s.Bitrate = 130; break;
             case "vbr": s.Encoding = Mp3Mode.VariableBitrate; s.VbrQuality = 11; break;
+            case "volume": s.QuieterDb = 13; break;
             case "template": s.FileNameTemplate = "{artist}\\{nope}"; break;
             case "library": s.LibraryFolder = "Music"; break;
             case "minimum": s.MinimumIncompleteSeconds = -1; break;
@@ -155,11 +160,12 @@ public class RecorderSettingsTests : IDisposable
         s.KeepIncomplete = false;
         s.MinimumIncompleteSeconds = 45;
         s.Encoding = Mp3Mode.VariableBitrate;
+        s.QuieterDb = 9;
 
         var options = s.ToExportOptions("songs.jsonl");
 
         Assert.Equal(s.LibraryFolder, options.LibraryDirectory);
-        Assert.Equal(Mp3Settings.Vbr(5), options.Encoder);
+        Assert.Equal(Mp3Settings.Vbr(5) with { QuieterDb = 9 }, options.Encoder);
         Assert.Equal(IncompletePolicy.Discard, options.Incomplete);
         Assert.Equal(45, options.MinimumIncompleteSeconds);
         Assert.Equal("songs.jsonl", options.LogPath);

@@ -47,6 +47,7 @@ public sealed class SettingsViewModel : ObservableObject
     private bool _useVbr;
     private int _bitrate;
     private int _vbrQuality;
+    private int _quieterDb;
     private string _template;
     private string _oneFolderPath;
     private bool _keepIncomplete;
@@ -71,6 +72,11 @@ public sealed class SettingsViewModel : ObservableObject
         _useVbr = settings.Encoding == Mp3Mode.VariableBitrate;
         _bitrate = settings.Bitrate;
         _vbrQuality = settings.VbrQuality;
+        _quieterDb = settings.QuieterDb;
+        // A level set by hand in settings.json is listed too, so the list always shows the one in use.
+        VolumeChoices = new[] { 0, 3, 6, 9, 12 }.Append(_quieterDb).Distinct().Order()
+            .Select(d => new Choice(d, d == 0 ? "As recorded" : $"{d} dB quieter"))
+            .ToList();
         QualityChoices = [.. Mp3Presets.All.Select(p => new QualityChoice(p, p.Label, p.Description)), QualityChoice.Custom];
         _quality = QualityChoices.FirstOrDefault(c => c.Preset?.Settings.SameEncoding(settings.Mp3) == true) ?? QualityChoice.Custom;
         _template = settings.FileNameTemplate;
@@ -116,6 +122,9 @@ public sealed class SettingsViewModel : ObservableObject
     public IReadOnlyList<Choice> VbrChoices { get; } = Enumerable.Range(0, 10)
         .Select(v => new Choice(v, $"-V {v}: about {Mp3Settings.VbrAverageKbps[v]} kbps{(v == 0 ? " (best)" : v == 9 ? " (smallest)" : "")}"))
         .ToList();
+
+    /// <summary>The volume the songs can be saved at: "As recorded", then quieter in steps of 3 dB.</summary>
+    public IReadOnlyList<Choice> VolumeChoices { get; }
 
     /// <summary>The chosen preset, or Custom. Choosing a preset sets the encoding; Custom shows the controls for it.</summary>
     public QualityChoice SelectedQuality
@@ -242,6 +251,9 @@ public sealed class SettingsViewModel : ObservableObject
 
     public int VbrQuality { get => _vbrQuality; set => Change(ref _vbrQuality, value); }
 
+    /// <summary>How much quieter than the recording the songs are saved, in dB.</summary>
+    public int QuieterDb { get => _quieterDb; set => Change(ref _quieterDb, value); }
+
     public string Template { get => _template; set => Change(ref _template, value); }
 
     public bool KeepIncomplete
@@ -289,6 +301,7 @@ public sealed class SettingsViewModel : ObservableObject
         s.Encoding = _useVbr ? Mp3Mode.VariableBitrate : Mp3Mode.ConstantBitrate;
         s.Bitrate = _bitrate;
         s.VbrQuality = _vbrQuality;
+        s.QuieterDb = _quieterDb;
         s.FileNameTemplate = _template;
         s.OneFolderPath = _oneFolderPath.Trim();
         s.KeepIncomplete = _keepIncomplete;

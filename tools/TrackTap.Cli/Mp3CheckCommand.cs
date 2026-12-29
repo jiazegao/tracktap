@@ -16,7 +16,7 @@ namespace TrackTap.Cli;
 /// <item>its length from the LAME tag against the song's frame count (exact if the gapless data is right);</item>
 /// <item>the tags read back against what songs.jsonl says was written, and the cover;</item>
 /// <item>with FFmpeg on PATH, the decoded audio against the session's: the same length, no offset (cross-correlation)
-/// and the same level.</item>
+/// and the same level, allowing for the volume the song was saved at.</item>
 /// </list>
 /// </summary>
 public static class Mp3CheckCommand
@@ -78,12 +78,12 @@ public static class Mp3CheckCommand
                 long decodedFrames = decoded.Length / CaptureFormat.Channels;
                 if (decodedFrames != expected) problems.Add($"FFmpeg decodes {decodedFrames} frames, the song has {expected}");
                 var (lag, correlation) = BestLag(source, decoded);
-                double level = LevelDb(decoded) - LevelDb(source);
+                double level = LevelDb(decoded) - LevelDb(source) + (record.QuieterDb ?? 0);
                 if (lag != 0) problems.Add($"decoded audio is offset by {lag} frames");
                 // LAME at 128 kbps CBR comes out about 0.45 dB quieter (its quantizer rounds towards zero; FFmpeg's
                 // own LAME does the same), so only a larger difference means something is wrong.
                 if (Math.Abs(level) > MaxLevelDb) problems.Add($"level differs by {level:F2} dB");
-                decodedText = $"decoded {decodedFrames - expected:+0;-0;0} frames, offset {lag}, correlation {correlation:F4}, level {Signed(level)} dB; ";
+                decodedText = $"decoded {decodedFrames - expected:+0;-0;0} frames, offset {lag}, correlation {correlation:F4}, level {Signed(level)} dB{(record.QuieterDb is > 0 and int quieter ? $" after the {quieter} dB it was lowered by" : "")}; ";
             }
 
             pass &= problems.Count == 0;

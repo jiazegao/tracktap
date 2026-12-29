@@ -251,6 +251,9 @@ Audio that no track covers is scanned for sound: before the first track, after t
 - **LAME tag.** The stream starts with LAME's Info or Xing frame, which holds the encoder delay and padding. Players that read it play exactly the recorded samples, so albums play gaplessly.
 - **The check:** frames × 1152 − delay − padding = the input's sample count.
 - At 128 kbps constant, LAME's output is about 0.45 dB quieter than its input. `-V 5` keeps the level.
+- **Volume.** `QuieterDb`, 0 to 12, makes the songs that much quieter than the recording, for players that add volume of their own and cut off the peaks of loud music.
+  - `lame_set_scale` does it: LAME scales the samples in floating point before it encodes, so they aren't rounded to 16 bits a second time.
+  - The raw recording keeps its level. `songs.jsonl` has the value, and `mp3check` allows for it when it compares levels.
 
 ### Tags
 

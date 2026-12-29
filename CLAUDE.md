@@ -71,7 +71,7 @@ Run from the repo root. Generated audio and logs go to `artifacts/`, which Git i
 - Published build: `dotnet publish src/TrackTap.App -c Release -r win-x64 -o artifacts/publish/TrackTap`, into an empty folder. It writes `TrackTap.files`, the list of the build's files that the installer copies.
 - Engine host: `dotnet run --project tools/TrackTap.Cli -- <command>`; run it with no command to list them.
   - See what can be recorded: `apps [--verbose]` lists the apps with audio sessions and the media sessions, and which media session Automatic would use for each app. Read-only.
-  - Record an app and make MP3s: `record --process <file name> [--name "App name"] [--track-names auto|none|<media session ID>] [--seconds N] [--stop-file path] [--library dir] [--preset name | --bitrate N | --vbr [N]] [--flat] [--incomplete keep|discard] [--untitled keep|discard] [--lookup [--country us,jp]] [--wav]`. `presets` lists the presets.
+  - Record an app and make MP3s: `record --process <file name> [--name "App name"] [--track-names auto|none|<media session ID>] [--seconds N] [--stop-file path] [--library dir] [--preset name | --bitrate N | --vbr [N]] [--quieter N] [--flat] [--incomplete keep|discard] [--untitled keep|discard] [--lookup [--country us,jp]] [--wav]`. `presets` lists the presets.
     - It writes a run folder under `artifacts/record/`, holding `session/` and `library/`.
     - `session/` holds the audio, `monitor.jsonl`, `covers/` and `songs.jsonl`.
     - It stops on Ctrl+C, after `--seconds`, or when the stop file appears (use that for background runs). It also stops when the capture faults, and the disk-space rules apply as in the app.
@@ -80,7 +80,7 @@ Run from the repo root. Generated audio and logs go to `artifacts/`, which Git i
     - `--no-track-names` ignores the track events, so the sound is cut at silences.
     - `--library` (with record's MP3 options) makes the MP3s, with the covers kept in the session.
   - Check MP3s: `mp3check --songs <songs.jsonl> [--session dir]`. With FFmpeg, it also decodes each file and compares its length, offset and level with the session's audio.
-  - Try the metadata lookup: `lookup --title T --artist-line "Artist — Album" [--seconds N] [--country us]`. Encode a WAV with the engine's encoder: `encode --wav file.wav [--preset name]`.
+  - Try the metadata lookup: `lookup --title T --artist-line "Artist — Album" [--seconds N] [--country us]`. Encode a WAV with the engine's encoder: `encode --wav file.wav [--preset name] [--quieter N]`.
   - Self-test without a player: `selftest --device "<output device>" --manifest artifacts/test-album/manifest.json [--tracks 1-4] [--restart] [--repeat N] [--chunk-minutes 0.5]`. A child process plays the tracks into the device; the engine finds it by name and the recording is compared with the source sample by sample. It is audible on a real device, so use a virtual cable, and ask before running it.
   - Check a session: `inspect --session <dir>`; compare one with the test album: `verify --session <dir> --manifest ... --tracks ...`.
   - See what the locator sees for one executable: `locate --process <file name> [--repeat N]`.
@@ -108,6 +108,7 @@ Run from the repo root. Generated audio and logs go to `artifacts/`, which Git i
 - Don't poll audio sessions through NAudio: its `AudioSessionManager` registers a notification on every refresh and leaves COM objects to the finalizer. The engine's scanner (`Locator/Interop`) releases every object at once; `TrackTap.Cli locate --process <name> --repeat 2000` checks for handle growth.
 - LAME is the 64-bit `libmp3lame.64.dll` (3.100) from NuGet's NAudio.Lame. The Core project copies only that file, and `Mp3/LameNative.cs` calls it. None of NAudio.Lame's assemblies are used.
   - At 128 kbps CBR, LAME's output is about 0.45 dB quieter than its input. `-V 5` keeps the level.
+  - The Volume setting (`QuieterDb`) goes through `lame_set_scale`, not through the captured samples, which always keep their level.
 - The metadata lookup sends a song's title and artist line to `itunes.apple.com`. It is off unless turned on, and never sends a track without an artist.
   - Don't run it on someone's real recordings without asking. Try it with well-known catalogue songs instead.
   - Its cache holds song titles, so it stays out of Git like the rest of `artifacts/`.

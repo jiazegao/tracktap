@@ -299,6 +299,19 @@ public class SongExporterTests : IDisposable
 
         Assert.Equal("Xing", Mp3Info.Read(exporter.Complete().Single().Path!).InfoTag);
     }
+
+    [Fact]
+    public void TheLogSaysHowMuchQuieterASongIs()
+    {
+        using var exporter = Exporter(new ExportOptions { LibraryDirectory = Library, LogPath = Log, Encoder = Mp3Settings.Cbr(320) with { QuieterDb = 6 } });
+
+        exporter.Enqueue(Song(1, "Glass Harbor"), null);
+        exporter.Complete();
+
+        var record = SongRecord.ReadAll(Log).Single();
+        Assert.Equal(6, record.QuieterDb);
+        Assert.Equal("LAME 3.100, CBR 320 kbps, -q 2, 6 dB quieter", record.Encoder);
+    }
 }
 
 public class SessionCoversTests

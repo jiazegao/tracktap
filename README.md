@@ -133,9 +133,18 @@ Where the MP3s go. The default is `Music\TrackTap` in your user folder.
   - Constant 128 kbps comes out about 0.45 dB quieter than the source, because LAME's encoder rounds slightly down at that rate.
   - Constant 192 kbps comes out about 0.3 dB quieter.
   - Constant 320 kbps and the VBR presets keep the source's level.
+  - "Volume" below can make the songs quieter still.
 - **Older players:** some old car stereos show the wrong length for VBR files, or seek badly in them. A constant bitrate avoids that.
 
 Every MP3 records the encoder's delay and padding (in its LAME tag), so players that read it play each song at exactly its recorded length. Albums then play gaplessly.
+
+### Volume
+
+Songs are saved at the level they were recorded. You can make them 3, 6, 9 or 12 dB quieter instead.
+
+- **When that helps:** a lot of music is mastered right up to the loudest level a file can hold. If a player then adds volume of its own, with an equalizer for example, the peaks are cut off, and loud songs sound harsh. Quieter files leave room for it.
+- **How much:** as many dB as the player adds. If you don't know, try 6, then 9 if it still sounds harsh.
+- **What it changes:** only the volume, so turn the player up to hear the songs as loud as before. The encoder lowers it as it makes the MP3, so the sound isn't rounded a second time, and the raw recording keeps its level.
 
 ### File names
 

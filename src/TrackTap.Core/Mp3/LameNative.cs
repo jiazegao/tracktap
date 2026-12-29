@@ -49,6 +49,11 @@ internal static unsafe partial class LameNative
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int SetQuality(LameHandle lame, int quality);
 
+    /// <summary>Multiplies the samples by <paramref name="scale"/> before encoding them; 1 is LAME's default.</summary>
+    [LibraryImport(Library, EntryPoint = "lame_set_scale")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int SetScale(LameHandle lame, float scale);
+
     [LibraryImport(Library, EntryPoint = "lame_set_brate")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int SetBitrate(LameHandle lame, int kbps);
